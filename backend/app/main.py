@@ -4,7 +4,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from app import auth, board, db
+from app import auth, board, chat, db
 
 FRONTEND_DIR = Path(__file__).parents[2] / "frontend" / "out"
 
@@ -18,6 +18,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Project Management MVP", lifespan=lifespan)
 app.include_router(auth.router)
 app.include_router(board.router)
+app.include_router(chat.router)
 
 
 @app.get("/api/health")

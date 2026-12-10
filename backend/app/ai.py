@@ -12,9 +12,17 @@ class AIError(Exception):
 
 def complete(messages: list[dict], response_format: dict | None = None) -> str:
     """Send a conversation to the AI and return the text of its reply."""
-    body = {"model": os.environ["OPENROUTER_MODEL"], "messages": messages}
+    body = {
+        "model": os.environ["OPENROUTER_MODEL"],
+        "messages": messages,
+        # Only use hosts that support everything in the request.
+        "provider": {"require_parameters": True},
+    }
     if response_format:
         body["response_format"] = response_format
+    # The same model can be far less reliable on some hosts than on others.
+    if provider := os.environ.get("OPENROUTER_PROVIDER"):
+        body["provider"]["only"] = [provider]
 
     try:
         response = httpx2.post(

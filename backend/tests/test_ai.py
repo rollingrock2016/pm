@@ -17,6 +17,7 @@ def openrouter(monkeypatch):
     """Replace OpenRouter with a fake. Set `result` to a response or an error."""
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
     monkeypatch.setenv("OPENROUTER_MODEL", "test-model")
+    monkeypatch.delenv("OPENROUTER_PROVIDER", raising=False)
 
     class Fake:
         result = success()
@@ -41,6 +42,7 @@ def test_sends_the_request_and_returns_the_reply(openrouter):
     assert json.loads(openrouter.request.content) == {
         "model": "test-model",
         "messages": MESSAGES,
+        "provider": {"require_parameters": True},
     }
 
 
@@ -48,6 +50,13 @@ def test_sends_the_response_format(openrouter):
     ai.complete(MESSAGES, {"type": "json_object"})
     body = json.loads(openrouter.request.content)
     assert body["response_format"] == {"type": "json_object"}
+
+
+def test_can_be_limited_to_one_provider(openrouter, monkeypatch):
+    monkeypatch.setenv("OPENROUTER_PROVIDER", "meta")
+    ai.complete(MESSAGES)
+    body = json.loads(openrouter.request.content)
+    assert body["provider"] == {"require_parameters": True, "only": ["meta"]}
 
 
 @pytest.mark.parametrize(

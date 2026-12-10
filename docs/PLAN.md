@@ -4,7 +4,7 @@ Work through the parts in order, ticking off steps as they are completed. A part
 
 ## Decisions
 
-- **Model:** read from `OPENROUTER_MODEL` in `.env`, currently `meta/muse-ember-1.1:free`. Free models only.
+- **Model:** read from `OPENROUTER_MODEL` in `.env`, currently `meta/muse-ember-1.1:free`. Free models only. `OPENROUTER_PROVIDER` limits it to Meta's hosting, as Google's proved unreliable (see `docs/ARCHITECTURE.md`).
 - **Database:** SQLite, with a `users` table and a `boards` table that holds each board as JSON.
 - **AI permissions:** create, edit and move cards. It cannot delete cards or rename columns.
 - **Chat history:** held in browser memory and sent with each request. Cleared on refresh.
@@ -153,12 +153,12 @@ There is no password column, because the MVP login is hardcoded.
 
 ## Part 9: AI board updates
 
-- [ ] Add `POST /api/chat`, taking the message and history
-- [ ] Send the AI the current board, the history, and the message
-- [ ] Define the response format: a reply, and an optional list of operations (`create_card`, `edit_card`, `move_card`). With no delete or rename operation, the AI permissions hold by design.
-- [ ] Apply all the operations or none of them, and save the board
-- [ ] Return the reply, and the new board if it changed
-- [ ] On a malformed AI response or failed call, return a clear error and leave the board alone
+- [x] Add `POST /api/chat`, taking the message and history
+- [x] Send the AI the current board, the history, and the message
+- [x] Define the response format: a reply, and an optional list of operations (`create_card`, `edit_card`, `move_card`). With no delete or rename operation, the AI permissions hold by design.
+- [x] Apply all the operations or none of them, and save the board
+- [x] Return the reply, and the new board if it changed
+- [x] On a malformed AI response or failed call, return a clear error and leave the board alone
 
 **Tests**
 - pytest, with the AI mocked: reply only, each operation, several at once, unknown card or column, malformed response, failed call, and 401 without a session
