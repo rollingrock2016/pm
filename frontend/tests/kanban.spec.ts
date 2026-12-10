@@ -1,13 +1,24 @@
 import { expect, test } from "@playwright/test";
 
-test("loads the kanban board", async ({ page }) => {
+test.beforeEach(async ({ page }) => {
   await page.goto("/");
+});
+
+test("loads the kanban board without errors", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  await page.reload();
+
   await expect(page.getByRole("heading", { name: "Kanban Studio" })).toBeVisible();
   await expect(page.locator('[data-testid^="column-"]')).toHaveCount(5);
+  await expect(page.locator('[data-testid^="card-"]')).toHaveCount(8);
+  expect(errors).toEqual([]);
 });
 
 test("adds a card to a column", async ({ page }) => {
-  await page.goto("/");
   const firstColumn = page.locator('[data-testid^="column-"]').first();
   await firstColumn.getByRole("button", { name: /add a card/i }).click();
   await firstColumn.getByPlaceholder("Card title").fill("Playwright card");
@@ -16,8 +27,20 @@ test("adds a card to a column", async ({ page }) => {
   await expect(firstColumn.getByText("Playwright card")).toBeVisible();
 });
 
+test("removes a card", async ({ page }) => {
+  await page.getByRole("button", { name: "Delete Align roadmap themes", exact: true }).click();
+  await expect(page.getByTestId("card-card-1")).toHaveCount(0);
+  await expect(page.locator('[data-testid^="card-"]')).toHaveCount(7);
+});
+
+test("renames a column", async ({ page }) => {
+  const title = page.getByTestId("column-col-backlog").getByLabel("Column title");
+  await title.fill("Ideas");
+  await expect(title).toHaveValue("Ideas");
+  await expect(page.locator("header").getByText("Ideas")).toBeVisible();
+});
+
 test("moves a card between columns", async ({ page }) => {
-  await page.goto("/");
   const card = page.getByTestId("card-card-1");
   const targetColumn = page.getByTestId("column-col-review");
   const cardBox = await card.boundingBox();
@@ -38,4 +61,7 @@ test("moves a card between columns", async ({ page }) => {
   );
   await page.mouse.up();
   await expect(targetColumn.getByTestId("card-card-1")).toBeVisible();
+  await expect(
+    page.getByTestId("column-col-backlog").getByTestId("card-card-1")
+  ).toHaveCount(0);
 });

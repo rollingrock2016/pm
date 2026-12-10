@@ -134,6 +134,7 @@ export const KanbanBoard = () => {
         </header>
 
         <DndContext
+          id="kanban"
           sensors={sensors}
           collisionDetection={closestCorners}
           onDragStart={handleDragStart}

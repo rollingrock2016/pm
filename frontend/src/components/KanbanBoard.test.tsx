@@ -43,4 +43,26 @@ describe("KanbanBoard", () => {
 
     expect(within(column).queryByText("New card")).not.toBeInTheDocument();
   });
+
+  it("deletes only the chosen card", async () => {
+    render(<KanbanBoard />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Delete Align roadmap themes" })
+    );
+
+    expect(screen.queryByText("Align roadmap themes")).not.toBeInTheDocument();
+    expect(screen.getByText("Gather customer signals")).toBeInTheDocument();
+    expect(within(getFirstColumn()).getByText("1 cards")).toBeInTheDocument();
+  });
+
+  it("shows a placeholder when a column is emptied", async () => {
+    render(<KanbanBoard />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Delete QA micro-interactions" })
+    );
+
+    expect(
+      within(screen.getByTestId("column-col-review")).getByText("Drop a card here")
+    ).toBeInTheDocument();
+  });
 });
