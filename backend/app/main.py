@@ -1,14 +1,23 @@
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from app import auth
+from app import auth, board, db
 
 FRONTEND_DIR = Path(__file__).parents[2] / "frontend" / "out"
 
-app = FastAPI(title="Project Management MVP")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    db.init()
+    yield
+
+
+app = FastAPI(title="Project Management MVP", lifespan=lifespan)
 app.include_router(auth.router)
+app.include_router(board.router)
 
 
 @app.get("/api/health")

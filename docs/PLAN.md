@@ -100,11 +100,11 @@ There is no password column, because the MVP login is hardcoded.
 
 ## Part 6: Backend
 
-- [ ] Create the database and tables on startup if they don't exist, with the demo user and the current demo board
-- [ ] Define the board as Pydantic models
-- [ ] Add `GET /api/board` and `PUT /api/board` for the logged-in user
-- [ ] Reject invalid boards: the five column ids must be unchanged, and every card must be in exactly one column
-- [ ] Mount the Docker volume in the start scripts
+- [x] Create the database and tables on startup if they don't exist, with the demo user and the current demo board
+- [x] Define the board as Pydantic models
+- [x] Add `GET /api/board` and `PUT /api/board` for the logged-in user
+- [x] Reject invalid boards: the five column ids must be unchanged, and every card must be in exactly one column
+- [x] Mount the Docker volume in the start scripts
 
 **Tests** (pytest, with a temporary database)
 - A missing database is created, and an existing one is left alone

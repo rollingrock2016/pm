@@ -4,6 +4,9 @@ A FastAPI app managed with uv (Python 3.14). It serves the API under `/api` and 
 
 - `app/main.py` - the app and its routes. The static mount must stay last, as it matches every path.
 - `app/auth.py` - login, logout, and sessions (in memory). Give a route a `CurrentUser` parameter to require login.
-- `tests/` - pytest tests.
+- `app/board.py` - the board models, validation rules, and routes.
+- `app/db.py` - all SQL. See `docs/DATABASE.md`. Run outside Docker, the database is `data/pm.db` in the project root.
+- `app/demo_board.json` - the board a new database starts with.
+- `tests/` - pytest tests, each with its own temporary database.
 
 Run the tests from `backend/` with `uv run pytest`. The test for `/` needs the frontend built first: `npm run build` in `frontend/`.
