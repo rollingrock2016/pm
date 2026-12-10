@@ -4,7 +4,7 @@ Work through the parts in order, ticking off steps as they are completed. A part
 
 ## Decisions
 
-- **Model:** read from `OPENROUTER_MODEL` in `.env`, currently `google/gemma-4-31b-it:free`. Free models only.
+- **Model:** read from `OPENROUTER_MODEL` in `.env`, currently `meta/muse-ember-1.1:free`. Free models only.
 - **Database:** SQLite, with a `users` table and a `boards` table that holds each board as JSON.
 - **AI permissions:** create, edit and move cards. It cannot delete cards or rename columns.
 - **Chat history:** held in browser memory and sent with each request. Cleared on refresh.
@@ -137,9 +137,11 @@ There is no password column, because the MVP login is hardcoded.
 
 ## Part 8: AI connectivity
 
-- [ ] Add a small OpenRouter client, reading the key and model from the environment
-- [ ] Write a "2+2" connectivity test, kept out of the default pytest run as it makes a live call
-- [ ] Check whether the free Gemma model supports Structured Outputs, and record the result here. If not, try another free model, then JSON in the prompt with backend validation.
+- [x] Add a small OpenRouter client, reading the key and model from the environment
+- [x] Write a "2+2" connectivity test, kept out of the default pytest run as it makes a live call
+- [x] Check whether the free Gemma model supports Structured Outputs, and record the result here. If not, try another free model, then JSON in the prompt with backend validation.
+  - Result: the free Gemma does not list Structured Outputs, and was rate-limited on every try. Switched to `meta/muse-ember-1.1:free`, which follows a strict JSON schema, so Part 9 will use Structured Outputs.
+  - It got 11 of 12 sample board requests right. The miss edited a card that did not exist, so Part 9 must reject unknown card ids. Optional fields in `edit_card` must allow null, meaning no change.
 
 **Tests**
 - pytest: request format, API errors, and rate limits, with OpenRouter mocked

@@ -4,14 +4,16 @@ version = "0.1.0"
 requires-python = ">=3.14"
 dependencies = [
     "fastapi>=0.166.0",
+    "httpx2>=2.18.1",
     "uvicorn>=0.56.0",
 ]
 
 [dependency-groups]
 dev = [
-    "httpx2>=2.18.1",
     "pytest>=9.2.0",
 ]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+addopts = "-m 'not live'"
+markers = ["live: calls the real AI"]
