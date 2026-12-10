@@ -59,33 +59,29 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
       {...listeners}
       data-testid={`card-${card.id}`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 break-words">
-          <h4 className="font-display text-base font-semibold text-[var(--navy-dark)]">
-            {card.title}
-          </h4>
-          <p className="mt-2 text-sm leading-6 text-[var(--gray-text)]">
-            {card.details}
-          </p>
-        </div>
-        <div className="flex flex-col items-end">
-          <button
-            type="button"
-            onClick={() => setIsEditing(true)}
-            className={actionClass}
-            aria-label={`Edit ${card.title}`}
-          >
-            Edit
-          </button>
-          <button
-            type="button"
-            onClick={() => onDelete(card.id)}
-            className={actionClass}
-            aria-label={`Delete ${card.title}`}
-          >
-            Remove
-          </button>
-        </div>
+      <h4 className="font-display text-base font-semibold break-words text-[var(--navy-dark)]">
+        {card.title}
+      </h4>
+      <p className="mt-2 text-sm leading-6 break-words text-[var(--gray-text)]">
+        {card.details}
+      </p>
+      <div className="-mb-2 mt-2 flex justify-end">
+        <button
+          type="button"
+          onClick={() => setIsEditing(true)}
+          className={actionClass}
+          aria-label={`Edit ${card.title}`}
+        >
+          Edit
+        </button>
+        <button
+          type="button"
+          onClick={() => onDelete(card.id)}
+          className={actionClass}
+          aria-label={`Delete ${card.title}`}
+        >
+          Remove
+        </button>
       </div>
     </article>
   );

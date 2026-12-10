@@ -1,6 +1,6 @@
 # Architecture
 
-How the app works today, and why. Current as of Part 9: the backend supports AI chat, but there is no chat sidebar yet (Part 10).
+How the app works today, and why. Current as of Part 10, when the MVP was completed.
 
 ## Overview
 
@@ -14,7 +14,7 @@ Browser  <-->  FastAPI  <-->  SQLite file (Docker volume pm-data)
 
 | Piece | Location | Job |
 | --- | --- | --- |
-| Website | `frontend/` | Next.js, built into static files. Shows the login form and board |
+| Website | `frontend/` | Next.js, built into static files. Shows the login form, board, and AI chat |
 | API | `backend/app/` | Login, saving boards, and calling the AI |
 | Scripts | `scripts/` | Start and stop the container |
 
@@ -34,13 +34,14 @@ Browser  <-->  FastAPI  <-->  SQLite file (Docker volume pm-data)
 3. The backend checks the board and saves it.
 4. If the save fails, the website shows an error and reloads the saved board. If the session has expired, it shows the login form.
 
-**Chatting with the AI** (API only, until Part 10)
+**Chatting with the AI**
 
-1. The client sends the message and earlier conversation to `POST /api/chat`.
+1. The website finishes saving any changes, and locks the board until the reply arrives. It then sends the message and earlier conversation to `POST /api/chat`.
 2. The backend sends the AI its instructions, the current board, the conversation, and the message.
 3. The AI returns a reply and a list of operations: `create_card`, `edit_card`, or `move_card`. The list is empty if nothing should change.
 4. The backend loads the board again and applies the operations. If any is invalid, it applies none of them and returns an error.
 5. The backend saves the board, then returns the reply and the new board.
+6. The website shows both and unlocks the board. If the call failed, it shows an error and puts the message back in the box.
 
 ## Data model
 
@@ -57,7 +58,7 @@ A board has `columns` (each with an id, a title, and an ordered list of card ids
 Two things are never stored in the database:
 
 - **Sessions** are in the server's memory, so a restart logs everyone out.
-- **Chat history** is held by the client and sent with each message.
+- **Chat history** is held by the website and sent with each message, so a refresh clears it.
 
 ## Roles and approval rules
 
@@ -91,6 +92,7 @@ Two things are never stored in the database:
 | Website saves the whole board each time | One route covers every kind of change | With two tabs open, the last save wins |
 | AI returns operations, not a new board | It cannot delete or rename by mistake, and one bad reply cannot corrupt the board | It can only do what we define |
 | Board loaded again after the AI replies | A reply can take seconds, and changes made meanwhile are kept | One extra read |
+| Board locked while the AI replies | The website saves whole boards, so an edit made meanwhile could overwrite the AI's changes | A slow reply means a wait |
 | All operations, or none | The board never ends up half changed | One bad operation cancels the good ones |
 | Structured Outputs with a strict schema | The reply can be read reliably | Fewer models to choose from |
 | Model `meta/muse-ember-1.1:free` | Free, and supports strict schemas. The free Gemma was rate-limited, and NVIDIA's free model made mistakes the backend cannot detect | Free models can be busy |

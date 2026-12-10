@@ -171,11 +171,11 @@ There is no password column, because the MVP login is hardcoded.
 
 ## Part 10: AI chat sidebar
 
-- [ ] Add a chat sidebar in the project colors, with history, input, and waiting and error states
-- [ ] Update the board automatically when the AI changes it
-- [ ] Finish pending saves before sending a message, and lock board editing until the reply arrives, so neither side overwrites the other
-- [ ] Keep the board usable with the sidebar open, including on smaller screens
-- [ ] Update `frontend/AGENTS.md` and `backend/AGENTS.md`
+- [x] Add a chat sidebar in the project colors, with history, input, and waiting and error states
+- [x] Update the board automatically when the AI changes it
+- [x] Finish pending saves before sending a message, and lock board editing until the reply arrives, so neither side overwrites the other
+- [x] Keep the board usable with the sidebar open, including on smaller screens
+- [x] Update `frontend/AGENTS.md` and `backend/AGENTS.md`
 
 **Tests**
 - Vitest: sending, history, waiting, errors, and board updates

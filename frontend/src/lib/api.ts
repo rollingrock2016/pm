@@ -2,14 +2,23 @@ import type { BoardData } from "@/lib/kanban";
 
 export type User = { username: string };
 
-// Resolves to null on a 401, and throws on any other failure.
+export type ChatMessage = { role: "user" | "assistant"; content: string };
+
+// The server replied with an error. The message is safe to show to the user.
+export class ApiError extends Error {}
+
+// Resolves to null on a 401. Throws an ApiError if the server returns any other
+// error, or a TypeError if it cannot be reached.
 const request = async (path: string, init?: RequestInit) => {
   const response = await fetch(`/api${path}`, init);
   if (response.status === 401) {
     return null;
   }
   if (!response.ok) {
-    throw new Error(`${path} failed with status ${response.status}`);
+    const body = await response.json().catch(() => null);
+    throw new ApiError(
+      typeof body?.detail === "string" ? body.detail : "Something went wrong."
+    );
   }
   return response;
 };
@@ -43,3 +52,16 @@ export const saveBoard = async (board: BoardData): Promise<boolean> =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(board),
   })) !== null;
+
+// The board is null if it did not change.
+export const sendChat = async (
+  message: string,
+  history: ChatMessage[]
+): Promise<{ reply: string; board: BoardData | null } | null> =>
+  (
+    await request("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message, history }),
+    })
+  )?.json() ?? null;

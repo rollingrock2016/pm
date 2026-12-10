@@ -62,5 +62,11 @@ export const useBoard = (onSessionExpired: () => void) => {
     await saving.current;
   };
 
-  return { board, error, updateBoard, waitForSaves };
+  // Shows a board that is already saved.
+  const showSavedBoard = (saved: BoardData) => {
+    setBoard(saved);
+    setError(null);
+  };
+
+  return { board, error, updateBoard, waitForSaves, showSavedBoard };
 };

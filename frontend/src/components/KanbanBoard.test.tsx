@@ -4,9 +4,10 @@ import { KanbanBoard } from "@/components/KanbanBoard";
 import * as api from "@/lib/api";
 import { testBoard } from "@/test/board";
 
-vi.mock("@/lib/api");
+vi.mock("@/lib/api", { spy: true });
 const getBoard = vi.mocked(api.getBoard);
 const saveBoard = vi.mocked(api.saveBoard);
+const sendChat = vi.mocked(api.sendChat);
 
 const onLogout = vi.fn();
 const onSessionExpired = vi.fn();
@@ -216,5 +217,72 @@ describe("saving", () => {
 
     finishSave();
     await waitFor(() => expect(onLogout).toHaveBeenCalledOnce());
+  });
+});
+
+describe("chat", () => {
+  const ask = async (message: string) => {
+    await userEvent.click(screen.getByRole("button", { name: "Ask AI" }));
+    await userEvent.type(screen.getByLabelText("Message"), `${message}{Enter}`);
+  };
+
+  it("is closed at first", async () => {
+    await renderBoard();
+    expect(screen.getByLabelText("Message")).not.toBeVisible();
+  });
+
+  it("shows the AI's changes without saving them again", async () => {
+    const board = structuredClone(testBoard);
+    board.cards["card-1"].title = "Changed by AI";
+    sendChat.mockResolvedValue({ reply: "Done.", board });
+    await renderBoard();
+    await ask("Rename it");
+
+    expect(await screen.findByText("Done.")).toBeInTheDocument();
+    expect(column().getByText("Changed by AI")).toBeInTheDocument();
+    expect(saveBoard).not.toHaveBeenCalled();
+  });
+
+  it("leaves the board alone when the AI changes nothing", async () => {
+    sendChat.mockResolvedValue({ reply: "Hi.", board: null });
+    await renderBoard();
+    await ask("Hello");
+    expect(await screen.findByText("Hi.")).toBeInTheDocument();
+    expect(column().getByText("First")).toBeInTheDocument();
+  });
+
+  it("finishes saving first, and locks the board until the reply", async () => {
+    const finishSave = holdNextSave();
+    const { promise, resolve } =
+      Promise.withResolvers<Awaited<ReturnType<typeof api.sendChat>>>();
+    sendChat.mockReturnValue(promise);
+    await renderBoard();
+    await clickButton("Delete First");
+    await ask("Hello");
+    expect(sendChat).not.toHaveBeenCalled();
+    expect(screen.getByTestId("board")).toHaveAttribute("inert");
+
+    finishSave();
+    await waitFor(() => expect(sendChat).toHaveBeenCalledWith("Hello", []));
+    expect(screen.getByTestId("board")).toHaveAttribute("inert");
+
+    resolve({ reply: "Hi.", board: null });
+    await screen.findByText("Hi.");
+    expect(screen.getByTestId("board")).not.toHaveAttribute("inert");
+  });
+
+  it("unlocks the board after an error", async () => {
+    sendChat.mockRejectedValue(new api.ApiError("The AI is busy."));
+    await renderBoard();
+    await ask("Hello");
+    expect(await screen.findByText("The AI is busy.")).toBeInTheDocument();
+    expect(screen.getByTestId("board")).not.toHaveAttribute("inert");
+  });
+
+  it("reports an expired session", async () => {
+    sendChat.mockResolvedValue(null);
+    await renderBoard();
+    await ask("Hello");
+    await waitFor(() => expect(onSessionExpired).toHaveBeenCalledOnce());
   });
 });
