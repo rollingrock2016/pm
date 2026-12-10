@@ -1,16 +1,19 @@
 # Project plan
 
+**Status:** all ten parts are complete and merged into `main`. [ARCHITECTURE.md](ARCHITECTURE.md) explains how the app works and why each decision was made.
+
 Work through the parts in order, ticking off steps as they are completed. A part is done when its success criteria are met. Stop for user approval at the points marked **Approval**.
 
 ## Decisions
 
-- **Model:** read from `OPENROUTER_MODEL` in `.env`, currently `meta/muse-ember-1.1:free`. Free models only. `OPENROUTER_PROVIDER` limits it to Meta's hosting, as Google's proved unreliable (see `docs/ARCHITECTURE.md`).
+- **Model:** read from `OPENROUTER_MODEL` in `.env`, currently `meta/muse-ember-1.1:free`. Free models only. `OPENROUTER_PROVIDER` limits it to Meta's hosting, as Google's proved unreliable.
 - **Database:** SQLite, with a `users` table and a `boards` table that holds each board as JSON.
-- **AI permissions:** create, edit and move cards. It cannot delete cards or rename columns.
+- **AI permissions:** create, edit and move cards. It cannot delete cards, rename columns, or reorder cards within a column. Its changes are saved without approval.
+- **AI changes:** the AI returns a list of operations, not a new board.
 - **Chat history:** held in browser memory and sent with each request. Cleared on refresh.
 - **Login:** server-side session with an HTTP-only cookie. Sessions are held in memory, so restarting the server logs users out. API routes are protected, not just the UI.
 - **Container:** one image and one container on port 8000, with a named Docker volume for the database.
-- **Saving:** the frontend sends the whole board with `PUT /api/board` after each change.
+- **Saving:** the frontend sends the whole board with `PUT /api/board` after each change. The board is locked while the AI replies.
 
 ### API
 
@@ -55,6 +58,7 @@ Work through the parts in order, ticking off steps as they are completed. A part
 - [x] Replace the hello world page with the exported site
 - [x] Extend the unit tests: deleting cards, cancelling the add form, and `moveCard` edge cases
 - [x] Point Playwright at the app running in a throwaway container with no volume on port 8001, so tests never touch real data
+- [x] Added during the work: upgrade the frontend libraries, as the pinned Playwright could not install its browser and the install reported 26 vulnerabilities
 
 **Tests**
 - Vitest: all pass, with at least 80% line coverage
@@ -87,7 +91,7 @@ Work through the parts in order, ticking off steps as they are completed. A part
 - [x] Write `docs/DATABASE.md`: the tables, the board JSON, how the database is created, and where the file lives
 - [x] **Approval:** user signs off the schema
 
-Starting proposal:
+Approved schema:
 
 - `users`: `id`, `username` (unique)
 - `boards`: `id`, `user_id` (unique for now, giving one board per user), `data` (JSON)
@@ -159,6 +163,8 @@ There is no password column, because the MVP login is hardcoded.
 - [x] Apply all the operations or none of them, and save the board
 - [x] Return the reply, and the new board if it changed
 - [x] On a malformed AI response or failed call, return a clear error and leave the board alone
+- [x] Added during the work: limit the model to Meta's hosting with `OPENROUTER_PROVIDER`, after requests sent to Google's kept failing
+- [x] Added during the work: write `docs/ARCHITECTURE.md`, to be updated after each part
 
 **Tests**
 - pytest, with the AI mocked: reply only, each operation, several at once, unknown card or column, malformed response, failed call, and 401 without a session
@@ -176,6 +182,7 @@ There is no password column, because the MVP login is hardcoded.
 - [x] Finish pending saves before sending a message, and lock board editing until the reply arrives, so neither side overwrites the other
 - [x] Keep the board usable with the sidebar open, including on smaller screens
 - [x] Update `frontend/AGENTS.md` and `backend/AGENTS.md`
+- [x] Added during the work: move the card buttons below the text, as narrow cards split words
 
 **Tests**
 - Vitest: sending, history, waiting, errors, and board updates

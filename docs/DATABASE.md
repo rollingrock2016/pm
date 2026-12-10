@@ -42,7 +42,7 @@ This is shortened; a real board always has all five columns.
 - Column titles can change. Column ids and order cannot.
 - Every card is in exactly one column, and its key in `cards` matches its `id`.
 
-SQLite does not check these rules. The backend will, before every save.
+SQLite does not check these rules; the backend enforces them.
 
 ## Why JSON
 
