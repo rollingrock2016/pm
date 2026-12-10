@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
+  await page.request.post("/api/login", {
+    data: { username: "user", password: "password" },
+  });
   await page.goto("/");
 });
 

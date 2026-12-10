@@ -1,13 +1,14 @@
 # Frontend
 
-A Next.js 16 (App Router) / React 19 / TypeScript / Tailwind 4 Kanban demo. It is built as a static export (`out/`), which the backend serves. It does not use the API yet: all state is in memory and resets on refresh. See `docs/PLAN.md` for how it will be connected to the backend.
+A Next.js 16 (App Router) / React 19 / TypeScript / Tailwind 4 Kanban demo. It is built as a static export (`out/`), which the backend serves. Login uses the API, but the board does not yet: its state is in memory and resets on refresh. See `docs/PLAN.md` for how it will be connected to the backend.
 
 ## Layout
 
 - `src/app/layout.tsx` - root layout, metadata, and fonts (Space Grotesk for display, Manrope for body). Fonts come from `next/font/google`, so builds need internet access.
-- `src/app/page.tsx` - the only route; renders `KanbanBoard`.
+- `src/app/page.tsx` - the only route; renders `App`.
 - `src/app/globals.css` - Tailwind import and the color scheme as CSS variables. Use these variables rather than hardcoding colors.
 - `src/lib/kanban.ts` - types, demo data (`initialData`), and pure helpers (`moveCard`, `createId`).
+- `src/lib/api.ts` - calls to the backend.
 - `src/components/` - UI components, below.
 - `src/test/` - Vitest setup.
 - `tests/` - Playwright end-to-end tests.
@@ -20,6 +21,8 @@ Imports use the `@/` alias for `src/`.
 
 ## Components
 
+- `App` - checks the session on load and shows the login form or the board.
+- `LoginForm` - username and password form.
 - `KanbanBoard` - client component that owns all board state, the handlers, and the dnd-kit `DndContext`.
 - `KanbanColumn` - a droppable column with an inline-editable title, a sortable card list, and the add form. `onRename` fires on every keystroke.
 - `KanbanCard` - a sortable card with a Remove button. The whole card is the drag handle; a drag starts after 6px of movement. Cards cannot be edited yet.

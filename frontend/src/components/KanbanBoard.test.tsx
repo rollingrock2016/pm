@@ -2,16 +2,18 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { KanbanBoard } from "@/components/KanbanBoard";
 
+const renderBoard = () => render(<KanbanBoard onLogout={vi.fn()} />);
+
 const getFirstColumn = () => screen.getAllByTestId(/column-/i)[0];
 
 describe("KanbanBoard", () => {
   it("renders five columns", () => {
-    render(<KanbanBoard />);
+    renderBoard();
     expect(screen.getAllByTestId(/column-/i)).toHaveLength(5);
   });
 
   it("renames a column", async () => {
-    render(<KanbanBoard />);
+    renderBoard();
     const column = getFirstColumn();
     const input = within(column).getByLabelText("Column title");
     await userEvent.clear(input);
@@ -20,7 +22,7 @@ describe("KanbanBoard", () => {
   });
 
   it("adds and removes a card", async () => {
-    render(<KanbanBoard />);
+    renderBoard();
     const column = getFirstColumn();
     const addButton = within(column).getByRole("button", {
       name: /add a card/i,
@@ -45,7 +47,7 @@ describe("KanbanBoard", () => {
   });
 
   it("deletes only the chosen card", async () => {
-    render(<KanbanBoard />);
+    renderBoard();
     await userEvent.click(
       screen.getByRole("button", { name: "Delete Align roadmap themes" })
     );
@@ -56,7 +58,7 @@ describe("KanbanBoard", () => {
   });
 
   it("shows a placeholder when a column is emptied", async () => {
-    render(<KanbanBoard />);
+    renderBoard();
     await userEvent.click(
       screen.getByRole("button", { name: "Delete QA micro-interactions" })
     );

@@ -67,11 +67,11 @@ Work through the parts in order, ticking off steps as they are completed. A part
 
 ## Part 4: Fake user sign in
 
-- [ ] Add the login, logout and me routes, accepting only `user` / `password`
-- [ ] Add a shared dependency that returns 401 when there is no valid session
-- [ ] Add a login form with an error message for wrong credentials
-- [ ] On load, call `/api/me` and show either the login form or the board
-- [ ] Add a logout button to the board header
+- [x] Add the login, logout and me routes, accepting only `user` / `password`
+- [x] Add a shared dependency that returns 401 when there is no valid session
+- [x] Add a login form with an error message for wrong credentials
+- [x] On load, call `/api/me` and show either the login form or the board
+- [x] Add a logout button to the board header
 
 **Tests**
 - pytest: correct and wrong credentials, `/api/me` with and without a session, and an old cookie rejected after logout
