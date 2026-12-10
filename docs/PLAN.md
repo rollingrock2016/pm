@@ -83,14 +83,14 @@ Work through the parts in order, ticking off steps as they are completed. A part
 
 ## Part 5: Database modeling
 
-- [ ] Write the proposed schema as JSON in `docs/schema.json`
-- [ ] Write `docs/DATABASE.md`: the tables, the board JSON, how the database is created, and where the file lives
-- [ ] **Approval:** user signs off the schema
+- [x] Write the proposed schema as JSON in `docs/schema.json`
+- [x] Write `docs/DATABASE.md`: the tables, the board JSON, how the database is created, and where the file lives
+- [x] **Approval:** user signs off the schema
 
 Starting proposal:
 
 - `users`: `id`, `username` (unique)
-- `boards`: `id`, `user_id` (unique for now, giving one board per user), `data` (JSON), `updated_at`
+- `boards`: `id`, `user_id` (unique for now, giving one board per user), `data` (JSON)
 
 There is no password column, because the MVP login is hardcoded.
 
