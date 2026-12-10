@@ -1,4 +1,4 @@
-import { createId, initialData, moveCard, type Column } from "@/lib/kanban";
+import { createId, moveCard, type Column } from "@/lib/kanban";
 
 describe("moveCard", () => {
   const baseColumns: Column[] = [
@@ -61,12 +61,5 @@ describe("createId", () => {
     const ids = Array.from({ length: 100 }, () => createId("card"));
     expect(new Set(ids).size).toBe(100);
     expect(ids.every((id) => id.startsWith("card-"))).toBe(true);
-  });
-});
-
-describe("initialData", () => {
-  it("places every card in exactly one column", () => {
-    const placed = initialData.columns.flatMap((column) => column.cardIds);
-    expect(placed.toSorted()).toEqual(Object.keys(initialData.cards).toSorted());
   });
 });

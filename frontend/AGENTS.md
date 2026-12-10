@@ -1,16 +1,17 @@
 # Frontend
 
-A Next.js 16 (App Router) / React 19 / TypeScript / Tailwind 4 Kanban demo. It is built as a static export (`out/`), which the backend serves. Login uses the API, but the board does not yet: its state is in memory and resets on refresh. See `docs/PLAN.md` for how it will be connected to the backend.
+A Next.js 16 (App Router) / React 19 / TypeScript / Tailwind 4 Kanban demo. It is built as a static export (`out/`), which the backend serves. Login and the board use the backend API. See `docs/PLAN.md` for how it will be connected to the backend.
 
 ## Layout
 
 - `src/app/layout.tsx` - root layout, metadata, and fonts (Space Grotesk for display, Manrope for body). Fonts come from `next/font/google`, so builds need internet access.
 - `src/app/page.tsx` - the only route; renders `App`.
 - `src/app/globals.css` - Tailwind import and the color scheme as CSS variables. Use these variables rather than hardcoding colors.
-- `src/lib/kanban.ts` - types, demo data (`initialData`), and pure helpers (`moveCard`, `createId`).
-- `src/lib/api.ts` - calls to the backend.
+- `src/lib/kanban.ts` - board types and pure helpers (`moveCard`, `createId`).
+- `src/lib/api.ts` - calls to the backend. A 401 resolves to null (or false for `saveBoard`); other failures throw.
+- `src/lib/useBoard.ts` - loads the board, and saves the whole board after each change. Saves run one at a time. A failed save reloads the saved board.
 - `src/components/` - UI components, below.
-- `src/test/` - Vitest setup.
+- `src/test/` - Vitest setup and the board used in tests.
 - `tests/` - Playwright end-to-end tests.
 
 Imports use the `@/` alias for `src/`.
@@ -23,11 +24,13 @@ Imports use the `@/` alias for `src/`.
 
 - `App` - checks the session on load and shows the login form or the board.
 - `LoginForm` - username and password form.
-- `KanbanBoard` - client component that owns all board state, the handlers, and the dnd-kit `DndContext`.
-- `KanbanColumn` - a droppable column with an inline-editable title, a sortable card list, and the add form. `onRename` fires on every keystroke.
-- `KanbanCard` - a sortable card with a Remove button. The whole card is the drag handle; a drag starts after 6px of movement. Cards cannot be edited yet.
+- `KanbanBoard` - owns the board through `useBoard`, plus the handlers and the dnd-kit `DndContext`.
+- `KanbanColumn` - a droppable column with an inline-editable title, a sortable card list, and the add form. `onRename` fires when the user leaves the field or presses Enter.
+- `KanbanCard` - a sortable card with Edit and Remove buttons. The whole card is the drag handle; a drag starts after 6px of movement, and is disabled while editing.
 - `KanbanCardPreview` - the card shown under the pointer while dragging.
-- `NewCardForm` - the "Add a card" button, which expands into a form.
+- `CardForm` - the title and details form, used to add and edit cards.
+- `NewCardForm` - the "Add a card" button, which expands into a `CardForm`.
+- `PageMessage` - a full-page loading or error message.
 
 Test ids are `column-<columnId>` and `card-<cardId>`, so card `card-1` is `card-card-1`.
 

@@ -1,8 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "@/components/App";
+import { testBoard } from "@/test/board";
 
 const user = () => Response.json({ username: "user" });
+const board = () => Response.json(testBoard);
 const unauthorized = () => new Response(null, { status: 401 });
 const serverError = () => new Response(null, { status: 500 });
 
@@ -47,7 +49,7 @@ describe("App", () => {
   });
 
   it("shows the board when already logged in", async () => {
-    respondWith(user());
+    respondWith(user(), board());
     render(<App />);
     expect(await findBoard()).toBeInTheDocument();
   });
@@ -62,7 +64,7 @@ describe("App", () => {
   });
 
   it("logs in", async () => {
-    respondWith(unauthorized(), user());
+    respondWith(unauthorized(), user(), board());
     render(<App />);
     await submitLogin();
 
@@ -76,7 +78,7 @@ describe("App", () => {
   });
 
   it("rejects wrong credentials, then allows another try", async () => {
-    respondWith(unauthorized(), unauthorized(), user());
+    respondWith(unauthorized(), unauthorized(), user(), board());
     render(<App />);
     await submitLogin("user", "wrong");
 
@@ -102,7 +104,7 @@ describe("App", () => {
   });
 
   it("logs out", async () => {
-    respondWith(user(), new Response(null, { status: 204 }));
+    respondWith(user(), board(), new Response(null, { status: 204 }));
     render(<App />);
     await userEvent.click(await screen.findByRole("button", { name: "Log out" }));
 
@@ -112,11 +114,22 @@ describe("App", () => {
   });
 
   it("shows an error when logging out fails", async () => {
-    respondWith(user(), serverError());
+    respondWith(user(), board(), serverError());
     render(<App />);
     await userEvent.click(await screen.findByRole("button", { name: "Log out" }));
 
     expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(queryBoard()).not.toBeInTheDocument();
+  });
+
+  it("returns to the login form when the session expires", async () => {
+    respondWith(user(), board(), unauthorized());
+    render(<App />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Delete First" })
+    );
+
+    expect(await screen.findByLabelText("Username")).toBeInTheDocument();
     expect(queryBoard()).not.toBeInTheDocument();
   });
 });

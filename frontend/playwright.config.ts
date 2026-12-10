@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./tests",
   globalSetup: "./tests/global-setup.ts",
+  // The tests share one user and board.
+  workers: 1,
   timeout: 60_000,
   expect: {
     timeout: 10_000,

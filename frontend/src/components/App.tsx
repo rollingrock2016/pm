@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { KanbanBoard } from "@/components/KanbanBoard";
 import { LoginForm } from "@/components/LoginForm";
+import { PageMessage } from "@/components/PageMessage";
 import { getMe, logout, type User } from "@/lib/api";
 
 type Session =
@@ -20,24 +21,30 @@ export const App = () => {
     );
   }, []);
 
+  const showLogin = useCallback(
+    () => setSession({ status: "ready", user: null }),
+    []
+  );
+
   const handleLogout = async () => {
     try {
       await logout();
-      setSession({ status: "ready", user: null });
+      showLogin();
     } catch {
       setSession({ status: "error" });
     }
   };
 
-  if (session.status !== "ready") {
+  if (session.status === "loading") {
+    return <PageMessage message="Loading..." />;
+  }
+
+  if (session.status === "error") {
     return (
-      <main className="flex min-h-screen items-center justify-center text-sm text-[var(--gray-text)]">
-        {session.status === "loading" ? (
-          <p>Loading...</p>
-        ) : (
-          <p role="alert">Could not reach the server. Refresh to try again.</p>
-        )}
-      </main>
+      <PageMessage
+        isError
+        message="Could not reach the server. Refresh to try again."
+      />
     );
   }
 
@@ -47,5 +54,5 @@ export const App = () => {
     );
   }
 
-  return <KanbanBoard onLogout={handleLogout} />;
+  return <KanbanBoard onLogout={handleLogout} onSessionExpired={showLogin} />;
 };

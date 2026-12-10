@@ -1,70 +1,220 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { KanbanBoard } from "@/components/KanbanBoard";
+import * as api from "@/lib/api";
+import { testBoard } from "@/test/board";
 
-const renderBoard = () => render(<KanbanBoard onLogout={vi.fn()} />);
+vi.mock("@/lib/api");
+const getBoard = vi.mocked(api.getBoard);
+const saveBoard = vi.mocked(api.saveBoard);
 
-const getFirstColumn = () => screen.getAllByTestId(/column-/i)[0];
+const onLogout = vi.fn();
+const onSessionExpired = vi.fn();
 
-describe("KanbanBoard", () => {
-  it("renders five columns", () => {
-    renderBoard();
-    expect(screen.getAllByTestId(/column-/i)).toHaveLength(5);
+const startRender = () =>
+  render(<KanbanBoard onLogout={onLogout} onSessionExpired={onSessionExpired} />);
+
+const renderBoard = async () => {
+  startRender();
+  await screen.findByTestId("column-col-backlog");
+};
+
+const column = (id = "col-backlog") => within(screen.getByTestId(`column-${id}`));
+const clickButton = (name: string) =>
+  userEvent.click(screen.getByRole("button", { name }));
+const titleInput = () => column().getByLabelText("Column title");
+const lastSave = () => saveBoard.mock.lastCall![0];
+
+// Makes the next save wait until the returned function is called.
+const holdNextSave = () => {
+  const { promise, resolve } = Promise.withResolvers<boolean>();
+  saveBoard.mockReturnValueOnce(promise);
+  return () => resolve(true);
+};
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  getBoard.mockResolvedValue(testBoard);
+  saveBoard.mockResolvedValue(true);
+});
+
+describe("loading", () => {
+  it("shows a message while loading", () => {
+    getBoard.mockReturnValue(new Promise(() => {}));
+    startRender();
+    expect(screen.getByText("Loading...")).toBeInTheDocument();
   });
 
-  it("renames a column", async () => {
-    renderBoard();
-    const column = getFirstColumn();
-    const input = within(column).getByLabelText("Column title");
-    await userEvent.clear(input);
-    await userEvent.type(input, "New Name");
-    expect(input).toHaveValue("New Name");
+  it("shows the saved board without saving it again", async () => {
+    await renderBoard();
+    expect(screen.getAllByTestId(/^column-/)).toHaveLength(5);
+    expect(screen.getAllByTestId(/^card-/)).toHaveLength(3);
+    expect(saveBoard).not.toHaveBeenCalled();
   });
 
-  it("adds and removes a card", async () => {
-    renderBoard();
-    const column = getFirstColumn();
-    const addButton = within(column).getByRole("button", {
-      name: /add a card/i,
-    });
-    await userEvent.click(addButton);
+  it("shows an error when loading fails", async () => {
+    getBoard.mockRejectedValue(new Error());
+    startRender();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not load your board"
+    );
+  });
 
-    const titleInput = within(column).getByPlaceholderText(/card title/i);
-    await userEvent.type(titleInput, "New card");
-    const detailsInput = within(column).getByPlaceholderText(/details/i);
-    await userEvent.type(detailsInput, "Notes");
+  it("reports an expired session", async () => {
+    getBoard.mockResolvedValue(null);
+    startRender();
+    await waitFor(() => expect(onSessionExpired).toHaveBeenCalledOnce());
+  });
+});
 
-    await userEvent.click(within(column).getByRole("button", { name: /add card/i }));
+describe("cards", () => {
+  it("adds a card", async () => {
+    await renderBoard();
+    await userEvent.click(column().getByRole("button", { name: "Add a card" }));
+    await userEvent.type(screen.getByPlaceholderText("Card title"), "New");
+    await userEvent.type(screen.getByPlaceholderText("Details"), "Notes");
+    await clickButton("Add card");
 
-    expect(within(column).getByText("New card")).toBeInTheDocument();
-
-    const deleteButton = within(column).getByRole("button", {
-      name: /delete new card/i,
-    });
-    await userEvent.click(deleteButton);
-
-    expect(within(column).queryByText("New card")).not.toBeInTheDocument();
+    expect(column().getByText("New")).toBeInTheDocument();
+    const id = lastSave().columns[0].cardIds[2];
+    expect(lastSave().cards[id]).toEqual({ id, title: "New", details: "Notes" });
   });
 
   it("deletes only the chosen card", async () => {
-    renderBoard();
-    await userEvent.click(
-      screen.getByRole("button", { name: "Delete Align roadmap themes" })
-    );
+    await renderBoard();
+    await clickButton("Delete First");
 
-    expect(screen.queryByText("Align roadmap themes")).not.toBeInTheDocument();
-    expect(screen.getByText("Gather customer signals")).toBeInTheDocument();
-    expect(within(getFirstColumn()).getByText("1 cards")).toBeInTheDocument();
+    expect(screen.queryByText("First")).not.toBeInTheDocument();
+    expect(column().getByText("1 cards")).toBeInTheDocument();
+    expect(lastSave().columns[0].cardIds).toEqual(["card-2"]);
+    expect(Object.keys(lastSave().cards)).toEqual(["card-2", "card-3"]);
   });
 
   it("shows a placeholder when a column is emptied", async () => {
-    renderBoard();
-    await userEvent.click(
-      screen.getByRole("button", { name: "Delete QA micro-interactions" })
-    );
+    await renderBoard();
+    await clickButton("Delete Third");
+    expect(column("col-review").getByText("Drop a card here")).toBeInTheDocument();
+  });
 
-    expect(
-      within(screen.getByTestId("column-col-review")).getByText("Drop a card here")
-    ).toBeInTheDocument();
+  it("edits a card", async () => {
+    await renderBoard();
+    await clickButton("Edit First");
+    const title = screen.getByLabelText("Card title");
+    expect(title).toHaveValue("First");
+    expect(screen.getByLabelText("Details")).toHaveValue("First details");
+
+    await userEvent.clear(title);
+    await userEvent.type(title, "Changed");
+    await userEvent.clear(screen.getByLabelText("Details"));
+    await clickButton("Save");
+
+    expect(column().getByText("Changed")).toBeInTheDocument();
+    expect(lastSave()).toEqual({
+      ...testBoard,
+      cards: {
+        ...testBoard.cards,
+        "card-1": { id: "card-1", title: "Changed", details: "" },
+      },
+    });
+  });
+
+  it("does not save a blank or cancelled edit", async () => {
+    await renderBoard();
+    await clickButton("Edit First");
+    await userEvent.clear(screen.getByLabelText("Card title"));
+    await userEvent.type(screen.getByLabelText("Card title"), "  ");
+    await clickButton("Save");
+    expect(screen.getByLabelText("Card title")).toBeInTheDocument();
+
+    await clickButton("Cancel");
+    expect(column().getByText("First")).toBeInTheDocument();
+    expect(saveBoard).not.toHaveBeenCalled();
+  });
+});
+
+describe("column titles", () => {
+  it("saves once, when the user leaves the field", async () => {
+    await renderBoard();
+    await userEvent.clear(titleInput());
+    await userEvent.type(titleInput(), "Ideas");
+    expect(saveBoard).not.toHaveBeenCalled();
+
+    await userEvent.tab();
+    expect(saveBoard).toHaveBeenCalledOnce();
+    expect(lastSave().columns[0].title).toBe("Ideas");
+    expect(titleInput()).toHaveValue("Ideas");
+  });
+
+  it("saves on Enter", async () => {
+    await renderBoard();
+    await userEvent.type(titleInput(), " two{Enter}");
+    expect(saveBoard).toHaveBeenCalledOnce();
+    expect(lastSave().columns[0].title).toBe("Backlog two");
+  });
+
+  it.each(["   ", "Backlog"])("ignores a blank or unchanged title: %j", async (title) => {
+    await renderBoard();
+    await userEvent.clear(titleInput());
+    await userEvent.type(titleInput(), title);
+    await userEvent.tab();
+    expect(titleInput()).toHaveValue("Backlog");
+    expect(saveBoard).not.toHaveBeenCalled();
+  });
+});
+
+describe("saving", () => {
+  it("saves one board at a time, then the latest", async () => {
+    const finishSave = holdNextSave();
+    await renderBoard();
+    await clickButton("Delete First");
+    await clickButton("Delete Second");
+    await clickButton("Delete Third");
+    expect(saveBoard).toHaveBeenCalledOnce();
+
+    finishSave();
+    await waitFor(() => expect(saveBoard).toHaveBeenCalledTimes(2));
+    expect(lastSave().cards).toEqual({});
+  });
+
+  it("undoes the change and shows an error when a save fails", async () => {
+    saveBoard.mockRejectedValueOnce(new Error());
+    await renderBoard();
+    await clickButton("Delete First");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "could not be saved"
+    );
+    expect(await screen.findByText("First")).toBeInTheDocument();
+
+    await clickButton("Delete Second");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(Object.keys(lastSave().cards)).toEqual(["card-1", "card-3"]);
+  });
+
+  it("hides the board when it can be neither saved nor reloaded", async () => {
+    await renderBoard();
+    saveBoard.mockRejectedValue(new Error());
+    getBoard.mockRejectedValue(new Error());
+    await clickButton("Delete First");
+
+    expect(await screen.findByText(/Could not load your board/)).toBeInTheDocument();
+  });
+
+  it("reports an expired session", async () => {
+    saveBoard.mockResolvedValue(false);
+    await renderBoard();
+    await clickButton("Delete First");
+    await waitFor(() => expect(onSessionExpired).toHaveBeenCalledOnce());
+  });
+
+  it("finishes saving before logging out", async () => {
+    const finishSave = holdNextSave();
+    await renderBoard();
+    await clickButton("Delete First");
+    await clickButton("Log out");
+    expect(onLogout).not.toHaveBeenCalled();
+
+    finishSave();
+    await waitFor(() => expect(onLogout).toHaveBeenCalledOnce());
   });
 });

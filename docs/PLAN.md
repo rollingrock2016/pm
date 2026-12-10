@@ -119,13 +119,13 @@ There is no password column, because the MVP login is hardcoded.
 
 ## Part 7: Frontend + backend
 
-- [ ] Load the board from the API after login, with loading and error states
-- [ ] Save after adding, moving, removing, or editing a card, one save at a time so they arrive in order
-- [ ] Save a column rename when the user leaves the field, not on each keystroke
-- [ ] Add card editing (title and details), without starting a drag
-- [ ] Show an error if a save fails, and reload the saved board
-- [ ] Return to the login form on a 401
-- [ ] Remove the demo data from the frontend
+- [x] Load the board from the API after login, with loading and error states
+- [x] Save after adding, moving, removing, or editing a card, one save at a time so they arrive in order
+- [x] Save a column rename when the user leaves the field, not on each keystroke
+- [x] Add card editing (title and details), without starting a drag
+- [x] Show an error if a save fails, and reload the saved board
+- [x] Return to the login form on a 401
+- [x] Remove the demo data from the frontend
 
 **Tests**
 - Vitest: loading, saving, editing, failed saves, and session expiry, with a mocked API
