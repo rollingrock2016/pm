@@ -1,6 +1,30 @@
 # Architecture
 
-How the app works today, and why. Current as of Part 10, when the MVP was completed.
+How the app works, what it is built from, and why. Written for people learning from the project. It covers all ten parts of [PLAN.md](PLAN.md), which are complete.
+
+## Contents
+
+1. [Overview](#overview): the app in one picture
+2. [Technology and tools](#technology-and-tools): what it is built with, and what each piece does
+3. [Components](#components): which file does which job
+4. [API](#api): how the website talks to the server
+5. [End-to-end flow](#end-to-end-flow): what happens when you use the app
+6. [Data model](#data-model): what is stored
+7. [Roles and approval rules](#roles-and-approval-rules): who can do what
+8. [Decisions](#decisions): why it was built this way
+9. [Settings](#settings): the values it needs to run
+10. [Running and testing](#running-and-testing): commands to try
+11. [Development history](#development-history): how it was built, and what went wrong
+12. [Known limits](#known-limits)
+13. [Glossary](#glossary): new terms explained
+
+**New to the project?** Read the overview and the glossary, then run the app. Next, read the flow with these files open, in this order:
+
+1. [main.py](../backend/app/main.py): how the server is put together
+2. [auth.py](../backend/app/auth.py): how login works
+3. [board.py](../backend/app/board.py) and [db.py](../backend/app/db.py): how a board is checked and saved
+4. [App.tsx](../frontend/src/components/App.tsx) and [useBoard.ts](../frontend/src/lib/useBoard.ts): how the website loads and saves it
+5. [chat.py](../backend/app/chat.py): how the AI changes it
 
 ## Overview
 
@@ -17,6 +41,151 @@ Browser  <-->  FastAPI  <-->  SQLite file (Docker volume pm-data)
 | Website | `frontend/` | Next.js, built into static files. Shows the login form, board, and AI chat |
 | API | `backend/app/` | Login, saving boards, and calling the AI |
 | Scripts | `scripts/` | Start and stop the container |
+
+## Technology and tools
+
+Versions are those installed when the MVP was completed. The exact ones are recorded in [package-lock.json](../frontend/package-lock.json) and [uv.lock](../backend/uv.lock).
+
+### Languages
+
+| Language | Used for |
+| --- | --- |
+| TypeScript 6.0 | The website. It is JavaScript with types, so many mistakes are caught before the code runs |
+| TSX (HTML-like code in TypeScript) and CSS | What the website shows, and how it looks |
+| Python 3.14 | The server |
+| SQL | Reading and writing the database |
+| Bash and PowerShell | The start and stop scripts: Bash for Mac and Linux, PowerShell for Windows |
+| JSON | Boards, API messages, and AI replies |
+
+### Website
+
+| Technology | Version | Job here |
+| --- | --- | --- |
+| Next.js | 16.5 | Builds the website into static files |
+| React | 19.3 | Builds the screen from components, and updates it when data changes |
+| Tailwind CSS | 4.3 | Styles the screen using short class names |
+| dnd-kit | core 6.3, sortable 10.0 | Drag and drop |
+| clsx | 2.1 | Switches style classes on and off |
+
+### Server
+
+| Technology | Version | Job here |
+| --- | --- | --- |
+| FastAPI | 0.166 | Receives requests and sends each one to the right function |
+| Uvicorn | 0.56 | The web server program that runs FastAPI |
+| Pydantic | 2.14 | Checks that incoming data, and AI replies, have the right shape |
+| SQLite | Comes with Python | The database, held in a single file |
+| httpx2 | 2.18 | Sends requests to the AI service |
+
+### AI
+
+| Technology | Job here |
+| --- | --- |
+| OpenRouter | One service that gives access to many AI models |
+| `nvidia/nemotron-3.5-super-vl:free` | The AI model, which is free to use |
+
+### Development tools
+
+| Tool | Version | Job here |
+| --- | --- | --- |
+| Docker | | Packages the app so it runs the same on any computer |
+| Node.js and npm | Node 26 | Build and test the website, and install its libraries. Not needed once it is built |
+| uv | | Installs Python and the server's libraries |
+| Vitest | 5.1 | Tests the website's code |
+| Testing Library and jsdom | 16.3, 31.0 | Let Vitest use components without a real browser |
+| Playwright | 1.65 | Tests the whole app in a real browser |
+| pytest | 9.2 | Tests the server |
+| ESLint | 9.39 | Finds likely mistakes in the website's code |
+| Git and GitHub | | Record every change, and store the code online |
+| Claude Code | | The AI assistant used to build the app |
+
+## Components
+
+### Website: `frontend/src/`
+
+The screen is a tree of components, each one a piece of the page:
+
+```
+App                          Is anyone logged in?
+|-- PageMessage              No answer yet, or an error
+|-- LoginForm                No
+`-- KanbanBoard              Yes: the header, board, and drag and drop
+    |-- KanbanColumn         One of the five columns
+    |   |-- KanbanCard       One card, with Edit and Remove buttons
+    |   |   `-- CardForm     Shown while editing
+    |   `-- NewCardForm      The "Add a card" button
+    |       `-- CardForm     Shown once it is clicked
+    |-- KanbanCardPreview    The card under the pointer during a drag
+    `-- ChatSidebar          The AI chat
+```
+
+| Supporting file | Job |
+| --- | --- |
+| [app/page.tsx](../frontend/src/app/page.tsx) | The only page. It shows `App` |
+| [app/layout.tsx](../frontend/src/app/layout.tsx) | The page title and fonts |
+| [app/globals.css](../frontend/src/app/globals.css) | The color scheme |
+| [lib/api.ts](../frontend/src/lib/api.ts) | Every call to the server |
+| [lib/useBoard.ts](../frontend/src/lib/useBoard.ts) | Loads the board, and saves changes in order |
+| [lib/kanban.ts](../frontend/src/lib/kanban.ts) | The board's types, and the logic for moving a card |
+
+### Server: `backend/app/`
+
+| File | Job |
+| --- | --- |
+| [main.py](../backend/app/main.py) | Starts the app, connects the routes, and serves the website |
+| [auth.py](../backend/app/auth.py) | Login, logout, and sessions |
+| [board.py](../backend/app/board.py) | The rules for a valid board, and the routes to load and save it |
+| [chat.py](../backend/app/chat.py) | The AI's instructions, and applying its changes to the board |
+| [ai.py](../backend/app/ai.py) | Sends requests to OpenRouter, and handles its errors |
+| [db.py](../backend/app/db.py) | All the SQL |
+| [demo_board.json](../backend/app/demo_board.json) | The board a new database starts with |
+
+### Packaging
+
+| File | Job |
+| --- | --- |
+| [Dockerfile](../Dockerfile) | Builds the app in two stages: Node builds the website, then a Python image gets the result and the server |
+| [.dockerignore](../.dockerignore) | Keeps files out of the image, including `.env` |
+| [scripts/](../scripts) | Build and start the container, or stop and remove it |
+
+## API
+
+The website and server exchange JSON at these addresses. All but the first three need a login.
+
+| Route | Job | Sent | Returned |
+| --- | --- | --- | --- |
+| `GET /api/health` | Check that the server is running | | `{"status": "ok"}` |
+| `POST /api/login` | Log in | Username and password | The username, and a cookie |
+| `POST /api/logout` | Log out | | Nothing |
+| `GET /api/me` | Find out who is logged in | | The username |
+| `GET /api/board` | Load the board | | The board |
+| `PUT /api/board` | Save the board | The whole board | Nothing |
+| `POST /api/chat` | Talk to the AI | The message and earlier conversation | A reply, and the new board if it changed |
+
+The server also answers with a status code:
+
+| Code | Meaning |
+| --- | --- |
+| 200 | It worked |
+| 204 | It worked, and there is nothing to return |
+| 401 | Not logged in, or wrong username or password |
+| 422 | The data sent is not valid, such as a board with a missing column |
+| 502 | The AI failed, or gave a reply that cannot be used |
+
+With the app running, FastAPI's interactive list of routes is at http://localhost:8000/docs.
+
+**Example.** If you ask the AI to "Add a card called Book venue to Backlog", it replies to the server with:
+
+```json
+{
+  "reply": "I added Book venue to Backlog.",
+  "operations": [
+    { "type": "create_card", "column_id": "col-backlog", "title": "Book venue", "details": "" }
+  ]
+}
+```
+
+The server makes the change, then sends the website the reply and the new board.
 
 ## End-to-end flow
 
@@ -111,6 +280,7 @@ Two things are never stored in the database:
 | A failed save reloads the saved board | The screen always matches what is stored | The failed change must be made again |
 | Column names save on Enter or leaving the field | One save per rename, not one per keystroke | None |
 | A card cannot be dragged while it is being edited | The whole card is the drag handle, so selecting text would move it | None |
+| A card dropped on the lower half of another goes after it, and a drop outside the columns does nothing | A card can be dropped at the end of a column, and not moved by accident | None |
 
 **AI**
 
@@ -125,8 +295,8 @@ Two things are never stored in the database:
 | Chat history kept in the browser only | No extra storage | A refresh clears it |
 | Failed messages go back in the box, and out of the history | Easy to retry, and the AI never sees half an exchange | None |
 | Structured Outputs with a strict schema | The reply can be read reliably | Fewer models to choose from |
-| Model `meta/muse-ember-1.1:free` | Free, and supports strict schemas. The free Gemma was rate-limited, and NVIDIA's free model made mistakes the backend cannot detect | Free models can be busy |
-| Only Meta's hosting of that model (`OPENROUTER_PROVIDER`) | In 16 test requests each, Meta's got all 16 right. Google's got 5 right and 9 wrong, with 2 rate-limited | No fallback if Meta's is down |
+| Model `nvidia/nemotron-3.5-super-vl:free` | Free, supports strict schemas, and passed 18 of 18 live tests. It replaced `meta/muse-ember-1.1:free` when that stopped being free. The free GLM 5.3 and Intellect 4 were rate-limited | Free models can be busy, or be withdrawn |
+| `OPENROUTER_PROVIDER` kept, but unset | The model has one host, NVIDIA. The setting was added when the earlier model was unreliable on Google's hosting | None |
 | Model and provider set in `.env` | They can change without code edits | Change both together: the provider must host the model |
 
 **Screen layout**
@@ -143,12 +313,119 @@ Two things are never stored in the database:
 | Browser tests in a throwaway container, one at a time | They never touch the real board, and they share one user | They need Docker, and are slower |
 | Tests that call the real AI run only on request | They are slow, need a key, and can fail when the model is busy | They must be run by hand |
 
+## Settings
+
+Settings are in a file named `.env` in the project root. It holds a secret key, so Git ignores it and it must never be shared.
+
+| Name | Job | Needed |
+| --- | --- | --- |
+| `OPENROUTER_API_KEY` | The secret key for OpenRouter | For the AI chat |
+| `OPENROUTER_MODEL` | Which AI model to use | For the AI chat |
+| `OPENROUTER_PROVIDER` | Limits the model to one host, such as `nvidia` | Optional |
+
+```
+OPENROUTER_API_KEY=your-key-here
+OPENROUTER_MODEL=nvidia/nemotron-3.5-super-vl:free
+```
+
+After changing it, run the start script again.
+
+## Running and testing
+
+### Running the app
+
+You need Docker and the `.env` file above.
+
+| | Windows (PowerShell) | Mac and Linux |
+| --- | --- | --- |
+| Start | `scripts\start.ps1` | `bash scripts/start.sh` |
+| Stop | `scripts\stop.ps1` | `bash scripts/stop.sh` |
+
+Open http://localhost:8000 and log in with `user` and `password`.
+
+Boards survive stopping and starting. To go back to the demo board, stop the app and run `docker volume rm pm-data`. This deletes the saved board for good.
+
+### Tests
+
+There are several kinds, as each finds different problems. The results are from the end of Part 10.
+
+| Kind | What it checks | Tool | Result |
+| --- | --- | --- | --- |
+| Website unit tests | Components and logic, with a pretend server | Vitest | 57 of 57 passed, covering 96% of lines |
+| Server tests | Routes, rules, and the database, with a pretend AI | pytest | 87 of 87 passed |
+| End-to-end tests | The whole app in a real browser, with pretend AI replies | Playwright | 21 of 21 passed |
+| Live AI tests | The real AI | pytest | 6 of 6 passed |
+
+Besides Docker, the tests need Node.js and uv.
+
+| To run | In folder | Command |
+| --- | --- | --- |
+| First-time setup | `frontend/` | `npm ci`, then `npx playwright install chromium` |
+| Website unit tests | `frontend/` | `npm run test:unit` |
+| Code check | `frontend/` | `npm run lint` |
+| End-to-end tests | `frontend/` | `npm run test:e2e` |
+| Server tests | `backend/` | `uv run pytest` (run `npm run build` in `frontend/` first) |
+| Live AI tests | `backend/` | `uv run --env-file ../.env pytest -m live` |
+
+## Development history
+
+The project began as a website-only demo board that saved nothing. It became a full app in ten parts, each tested and approved before the next. [PLAN.md](PLAN.md) has the full checklist.
+
+| Part | What it added | Main technology |
+| --- | --- | --- |
+| 1. Plan | The detailed plan | |
+| 2. Scaffolding | A first server, in a container, with start and stop scripts | FastAPI, uv, Docker |
+| 3. Add in frontend | The demo board, served from the container | Next.js static export, Playwright |
+| 4. Sign in | Login and logout | Session cookies |
+| 5. Database modeling | The database design, on paper | SQL, JSON |
+| 6. Backend | Storing and checking boards | SQLite, Pydantic |
+| 7. Frontend + backend | Changes that are saved, and card editing | React, fetch |
+| 8. AI connectivity | A connection to the AI | OpenRouter, httpx2 |
+| 9. AI board updates | An AI that can read and change the board | Structured Outputs |
+| 10. AI chat sidebar | The chat on screen | React |
+
+### Problems and lessons
+
+| Problem | Cause | Fix | Lesson |
+| --- | --- | --- | --- |
+| The test browser would not install | An old Playwright version did not work with Node 26 | Upgraded the libraries, which also cleared 26 security warnings | Keep libraries current |
+| Unit tests failed with "Invalid Chai property" | Running from `c:\` instead of `C:\` loaded Vitest twice | Changed the test setup so it does not matter | One file reached by two paths can count as two |
+| React reported that the page did not match | dnd-kit gave an element different ids at build time and in the browser | Gave it a fixed id | Pages built ahead of time must match what the browser draws |
+| The first AI model was unusable | It was rate-limited, and did not list Structured Outputs | Switched models | Test an outside service before building on it |
+| The AI said it had moved cards, but had not | One of the companies hosting the model was unreliable | Used only the reliable host | Measure before deciding: 16 requests to each host showed the cause |
+| The AI chat failed with "The AI service returned an error" | OpenRouter withdrew the free version of the model, and returned a 404 | Switched to another free model that passed the live tests | Free services can change; read the real error before fixing anything |
+| Words split in the middle on narrow cards | Buttons beside the text left too little room | Moved the buttons below | Look at the real screen, as tests miss layout problems |
+
 ## Known limits
 
-- **Wrong claims:** the AI can say it did something without listing the operation, and the backend cannot detect this. It has not been seen in testing since the provider was limited to Meta's.
+- **Wrong claims:** the AI can say it did something without listing the operation, and the backend cannot detect this. It was not seen in the live tests of the current model.
 - **Dropped connections:** if the connection drops after the AI's changes are saved but before the reply arrives, the website still shows the old board. Saving another change before refreshing would overwrite the AI's.
-- **Open edits:** if the AI moves a card while its edit form is open, unsaved text in the form is lost.
+- **Open edits:** if the AI changes or moves a card while its edit form is open, the form closes and its unsaved text is lost. This stops a save from undoing the AI's change.
 - **Instructions in cards:** card text is sent to the AI, so a card could contain instructions that influence it. The operation limits cap the damage.
 - **Privacy:** board content and chat messages go to OpenRouter and the model's host.
 - **Long chats:** the whole conversation is sent with every message, so long ones could get slow.
 - **Mac and Linux:** the scripts have only been tested in Git Bash on Windows.
+
+## Glossary
+
+| Term | Meaning |
+| --- | --- |
+| API | The set of addresses a program offers so others can use it |
+| Backend, or server | The part that runs out of sight: here, the Python program |
+| Component | A reusable piece of a web page, such as a card |
+| Container | A running copy of an image, kept separate from the rest of the computer |
+| Cookie | A small value the browser keeps and sends back with each request |
+| Endpoint, or route | One address in an API, such as `/api/board` |
+| Environment variable | A setting given to a program from outside its code |
+| Frontend | The part you see and click: here, the website |
+| HTTP-only cookie | A cookie that scripts on the page cannot read, so they cannot steal it |
+| Image | An app packaged with everything it needs to run |
+| JSON | A text format for data that many languages can read |
+| Kanban board | Cards arranged in columns, one for each stage of work |
+| MVP | Minimum viable product: the smallest version that is useful |
+| Operation | One change the AI asks for, such as moving a card |
+| Schema | A description of the shape data must have |
+| Session | The server's record that someone is logged in |
+| Static site | A website built ahead of time into plain files |
+| Structured Outputs | An AI feature that makes replies follow a schema |
+| Volume | Docker storage that outlives the container |

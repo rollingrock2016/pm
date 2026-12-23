@@ -6,7 +6,7 @@ Work through the parts in order, ticking off steps as they are completed. A part
 
 ## Decisions
 
-- **Model:** read from `OPENROUTER_MODEL` in `.env`, currently `meta/muse-ember-1.1:free`. Free models only. `OPENROUTER_PROVIDER` limits it to Meta's hosting, as Google's proved unreliable.
+- **Model:** read from `OPENROUTER_MODEL` in `.env`, currently `nvidia/nemotron-3.5-super-vl:free`, after the free `meta/muse-ember-1.1:free` was withdrawn. Free models only. `OPENROUTER_PROVIDER` can limit it to one host; it is unset, as the model has only one.
 - **Database:** SQLite, with a `users` table and a `boards` table that holds each board as JSON.
 - **AI permissions:** create, edit and move cards. It cannot delete cards, rename columns, or reorder cards within a column. Its changes are saved without approval.
 - **AI changes:** the AI returns a list of operations, not a new board.
