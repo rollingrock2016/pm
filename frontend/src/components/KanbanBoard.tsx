@@ -8,6 +8,8 @@ import {
   useSensor,
   useSensors,
   closestCorners,
+  pointerWithin,
+  type CollisionDetection,
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
@@ -19,6 +21,13 @@ import { PageMessage } from "@/components/PageMessage";
 import { sendChat, type ChatMessage } from "@/lib/api";
 import { createId, moveCard } from "@/lib/kanban";
 import { useBoard } from "@/lib/useBoard";
+
+// Finds nothing when the pointer is outside every column, so a drop there does
+// nothing. closestCorners alone always finds something, however far away.
+const detectCollisions: CollisionDetection = (args) =>
+  args.pointerCoordinates && pointerWithin(args).length === 0
+    ? []
+    : closestCorners(args);
 
 type KanbanBoardProps = {
   onLogout: () => void;
@@ -58,9 +67,21 @@ export const KanbanBoard = ({ onLogout, onSessionExpired }: KanbanBoardProps) =>
       return;
     }
 
+    // A card whose middle is below the middle of the one it is dropped on goes
+    // after it, so a card can be dropped at the end of a column.
+    const dragged = active.rect.current.translated;
+    const isAfter =
+      !!dragged &&
+      dragged.top + dragged.height / 2 > over.rect.top + over.rect.height / 2;
+
     updateBoard({
       ...board,
-      columns: moveCard(board.columns, active.id as string, over.id as string),
+      columns: moveCard(
+        board.columns,
+        active.id as string,
+        over.id as string,
+        isAfter
+      ),
     });
   };
 
@@ -216,7 +237,7 @@ export const KanbanBoard = ({ onLogout, onSessionExpired }: KanbanBoardProps) =>
           <DndContext
             id="kanban"
             sensors={sensors}
-            collisionDetection={closestCorners}
+            collisionDetection={detectCollisions}
             onDragStart={handleDragStart}
             onDragEnd={handleDragEnd}
           >

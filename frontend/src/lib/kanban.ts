@@ -28,7 +28,9 @@ const findColumnId = (columns: Column[], id: string) => {
 export const moveCard = (
   columns: Column[],
   activeId: string,
-  overId: string
+  overId: string,
+  // Between columns, whether to place the card after the one it is dropped on.
+  isAfter = false
 ): Column[] => {
   const activeColumnId = findColumnId(columns, activeId);
   const overColumnId = findColumnId(columns, overId);
@@ -90,7 +92,8 @@ export const moveCard = (
     nextOverCardIds.push(activeId);
   } else {
     const overIndex = overColumn.cardIds.indexOf(overId);
-    const insertIndex = overIndex === -1 ? nextOverCardIds.length : overIndex;
+    const insertIndex =
+      overIndex === -1 ? nextOverCardIds.length : overIndex + (isAfter ? 1 : 0);
     nextOverCardIds.splice(insertIndex, 0, activeId);
   }
 

@@ -243,6 +243,32 @@ describe("chat", () => {
     expect(saveBoard).not.toHaveBeenCalled();
   });
 
+  it("closes an open edit form when the AI changes that card", async () => {
+    const board = structuredClone(testBoard);
+    board.cards["card-1"].title = "Changed by AI";
+    sendChat.mockResolvedValue({ reply: "Done.", board });
+    await renderBoard();
+    await clickButton("Edit First");
+    await ask("Rename it");
+
+    expect(await screen.findByText("Done.")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Card title")).not.toBeInTheDocument();
+    expect(column().getByText("Changed by AI")).toBeInTheDocument();
+    expect(saveBoard).not.toHaveBeenCalled();
+  });
+
+  it("keeps an edit form open when the AI changes another card", async () => {
+    const board = structuredClone(testBoard);
+    board.cards["card-2"].title = "Changed by AI";
+    sendChat.mockResolvedValue({ reply: "Done.", board });
+    await renderBoard();
+    await clickButton("Edit First");
+    await ask("Rename the other one");
+
+    expect(await screen.findByText("Done.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Card title")).toHaveValue("First");
+  });
+
   it("leaves the board alone when the AI changes nothing", async () => {
     sendChat.mockResolvedValue({ reply: "Hi.", board: null });
     await renderBoard();

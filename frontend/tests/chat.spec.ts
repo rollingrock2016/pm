@@ -80,6 +80,20 @@ test("locks the board while waiting, then shows the AI's changes", async ({ page
   await expect(page.getByTestId("board")).not.toHaveAttribute("inert");
 });
 
+test("closes an open edit form when the AI changes that card", async ({ page }) => {
+  const board = structuredClone(demoBoard);
+  board.cards["card-1"].title = "Changed by AI";
+  await mockChat(page, (route) =>
+    route.fulfill({ json: { reply: "Renamed it.", board } })
+  );
+
+  await page.getByRole("button", { name: "Edit Align roadmap themes", exact: true }).click();
+  await ask(page, "Rename it");
+  await expect(page.getByText("Renamed it.")).toBeVisible();
+  await expect(page.getByLabel("Card title")).toHaveCount(0);
+  await expect(page.getByTestId("card-card-1").getByText("Changed by AI")).toBeVisible();
+});
+
 test("saves a change before asking the AI", async ({ page }) => {
   const order: string[] = [];
   await page.route("**/api/board", async (route) => {

@@ -26,7 +26,7 @@ Imports use the `@/` alias for `src/`.
 - `LoginForm` - username and password form.
 - `KanbanBoard` - owns the board through `useBoard`, plus the handlers and the dnd-kit `DndContext`.
 - `KanbanColumn` - a droppable column with an inline-editable title, a sortable card list, and the add form. `onRename` fires when the user leaves the field or presses Enter.
-- `KanbanCard` - a sortable card with Edit and Remove buttons. The whole card is the drag handle; a drag starts after 6px of movement, and is disabled while editing.
+- `KanbanCard` - a sortable card with Edit and Remove buttons. The whole card is the drag handle; a drag starts after 6px of movement, and is disabled while editing. The edit form closes if the card changes while it is open, such as by the AI. Between columns, a card dropped on the lower half of another goes after it; a drop outside every column does nothing.
 - `KanbanCardPreview` - the card shown under the pointer while dragging.
 - `ChatSidebar` - the AI chat. Always mounted, and hidden when closed, so the conversation is kept. `KanbanBoard` sends the messages, and makes the board `inert` while waiting.
 - `CardForm` - the title and details form, used to add and edit cards.

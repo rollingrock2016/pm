@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const demoBoard = JSON.parse(
   readFileSync(
@@ -25,22 +25,35 @@ const saveAndReload = async (page: Page, change: () => Promise<unknown>) => {
   await expect(column(page, "col-backlog")).toBeVisible();
 };
 
-const dragToColumn = async (page: Page, cardId: string, columnId: string) => {
-  const cardBox = await card(page, cardId).boundingBox();
-  const columnBox = await column(page, columnId).boundingBox();
-  if (!cardBox || !columnBox) {
+const box = async (locator: Locator) => {
+  const found = await locator.boundingBox();
+  if (!found) {
     throw new Error("Unable to resolve drag coordinates.");
   }
+  return found;
+};
+
+// Drags a card by its middle, and drops it with the pointer at x, y.
+const dragTo = async (page: Page, cardId: string, x: number, y: number) => {
+  const cardBox = await box(card(page, cardId));
   await page.mouse.move(
     cardBox.x + cardBox.width / 2,
     cardBox.y + cardBox.height / 2
   );
   await page.mouse.down();
-  await page.mouse.move(columnBox.x + columnBox.width / 2, columnBox.y + 120, {
-    steps: 12,
-  });
+  await page.mouse.move(x, y, { steps: 12 });
   await page.mouse.up();
 };
+
+const dragToColumn = async (page: Page, cardId: string, columnId: string) => {
+  const columnBox = await box(column(page, columnId));
+  await dragTo(page, cardId, columnBox.x + columnBox.width / 2, columnBox.y + 120);
+};
+
+const cardIds = (page: Page, columnId: string) =>
+  column(page, columnId)
+    .locator('[data-testid^="card-"]')
+    .evaluateAll((cards) => cards.map((card) => card.dataset.testid?.slice(5)));
 
 test.beforeEach(async ({ page }) => {
   await page.request.post("/api/login", {
@@ -122,6 +135,35 @@ test("moves a card between columns", async ({ page }) => {
   await expect(
     column(page, "col-backlog").getByTestId("card-card-1")
   ).toHaveCount(0);
+});
+
+test("drops a card above the first card of another column", async ({ page }) => {
+  const first = await box(card(page, "card-7"));
+  await saveAndReload(page, () =>
+    dragTo(page, "card-1", first.x + first.width / 2, first.y + 10)
+  );
+  expect(await cardIds(page, "col-done")).toEqual(["card-1", "card-7", "card-8"]);
+});
+
+test("drops a card below the last card of another column", async ({ page }) => {
+  // Tall enough for the space below the last card to be on screen.
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  const last = await box(card(page, "card-8"));
+  await saveAndReload(page, () =>
+    dragTo(page, "card-1", last.x + last.width / 2, last.y + last.height + 40)
+  );
+  expect(await cardIds(page, "col-done")).toEqual(["card-7", "card-8", "card-1"]);
+});
+
+test("does not move a card dropped outside the board", async ({ page }) => {
+  // The top right of the header, above the Done column.
+  const header = await box(page.locator("main > header"));
+  await dragTo(page, "card-1", header.x + header.width - 20, header.y + 20);
+  // Saves happen in order, so this one includes any move the drop made.
+  await saveAndReload(page, () =>
+    button(page, "Delete Gather customer signals").click()
+  );
+  expect(await cardIds(page, "col-backlog")).toEqual(["card-1"]);
 });
 
 test("keeps changes after logging out and in", async ({ page }) => {

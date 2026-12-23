@@ -15,7 +15,16 @@ const actionClass =
   "rounded-full border border-transparent px-2 py-1 text-xs font-semibold text-[var(--gray-text)] transition hover:border-[var(--stroke)] hover:text-[var(--navy-dark)]";
 
 export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
-  const [isEditing, setIsEditing] = useState(false);
+  // The card as it was when editing began. If it changes meanwhile, as when the
+  // AI edits it, the form closes, so saving cannot undo that change.
+  const [editedCard, setEditedCard] = useState<Card | null>(null);
+  if (
+    editedCard &&
+    (editedCard.title !== card.title || editedCard.details !== card.details)
+  ) {
+    setEditedCard(null);
+  }
+  const isEditing = editedCard !== null;
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: card.id, disabled: isEditing });
 
@@ -38,9 +47,9 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
           submitLabel="Save"
           onSubmit={(title, details) => {
             onEdit(card.id, title, details);
-            setIsEditing(false);
+            setEditedCard(null);
           }}
-          onCancel={() => setIsEditing(false)}
+          onCancel={() => setEditedCard(null)}
         />
       </article>
     );
@@ -68,7 +77,7 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
       <div className="-mb-2 mt-2 flex justify-end">
         <button
           type="button"
-          onClick={() => setIsEditing(true)}
+          onClick={() => setEditedCard(card)}
           className={actionClass}
           aria-label={`Edit ${card.title}`}
         >
