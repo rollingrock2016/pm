@@ -1,0 +1,227 @@
+# Code review
+
+Reviewed on 2026-12-20, at commit `b8e7d43` plus the uncommitted files in the working tree.
+
+## Summary
+
+The code is in good shape: small, clearly divided, well tested, and close to its documentation. Login is enforced on the server, SQL is parameterised, the API key stays out of Git and the image, and a bad AI reply cannot corrupt the board.
+
+No critical problems were found. There are two bugs to fix first, because ordinary use triggers them and one loses data:
+
+1. A card dropped at the bottom of another column lands second from last (A1).
+2. Saving an edit form that was open during an AI change silently undoes the AI's change (A2).
+
+Next come failed saves that are not reported (A3), dragging that does not work by touch or keyboard (A4, A5), and AI failures that leave no trace in the logs (A6).
+
+Every automated check passes, so the tests do not cover any of these.
+
+## Actions
+
+Effort: S is a few lines, M is a larger change with tests.
+
+| # | Priority | Action | Effort |
+| --- | --- | --- | --- |
+| A1 | High | Let cards be dropped at the end of another column. **Fixed** | S |
+| A2 | High | Stop an open edit form from overwriting the AI's changes. **Fixed** | S |
+| A3 | Medium | Always tell the user when a change was not saved | M |
+| A4 | Medium | Make drag and drop work on touch screens | S |
+| A5 | Medium | Make drag and drop work from the keyboard | S |
+| A6 | Medium | Report missing AI settings clearly, and log AI failures | S |
+| A7 | Medium | Reject blank titles from the AI | S |
+| A8 | Medium | Fix or remove `npm run dev`, which cannot reach the API | S |
+| A9 | Medium | Decide what to commit from the untracked files | S |
+| A10 | Low | Make the chat's read and save of the board one transaction | S |
+| A11 | Low | Make the start and stop scripts more reliable | S |
+| A12 | Low | Update dependencies | S |
+| A13 | Low | Correct outdated documentation | S |
+| A14 | Low | Add the missing tests, and run them in CI | M |
+| A15 | Low | Small cleanups | S |
+| A16 | Before wider use | Harden login and the server | M |
+
+## High priority
+
+### A1. Cards cannot be dropped at the end of another column
+
+**Status:** fixed. See the status note under A2.
+
+**Where:** [kanban.ts:88-95](../frontend/src/lib/kanban.ts#L88-L95), [KanbanBoard.tsx:219](../frontend/src/components/KanbanBoard.tsx#L219)
+
+**Problem:** `closestCorners` almost always picks a card rather than the column, as a card's corners are nearer. `moveCard` then always inserts *before* that card.
+
+**Evidence:** `card-1` was dragged to Done, which held cards 7 and 8.
+
+| Dropped | Expected | Actual |
+| --- | --- | --- |
+| Below the last card | 7, 8, 1 | 7, 1, 8 |
+| Near the bottom of the column | 7, 8, 1 | 7, 1, 8 |
+| On the page header, outside the board | No move | 1, 7, 8 |
+
+The last row has the same cause: `closestCorners` always finds a target, however far away.
+
+**Fix:** In `handleDragEnd`, insert after the target card when the dragged card's centre is below the target's centre. Use a collision rule that returns nothing outside the board, such as `pointerWithin`. Add a browser test for each row above.
+
+### A2. Saving an open edit form undoes the AI's change
+
+**Status:** fixed. `KanbanBoard` now finds no target outside the columns, and places a card after the one it is dropped on if its middle is lower (A1). `KanbanCard` closes its form if the card changes while it is open (A2). New tests: three unit tests, and four browser tests, three of which fail on the old code.
+
+**Where:** [CardForm.tsx:18-19](../frontend/src/components/CardForm.tsx#L18-L19), [KanbanCard.tsx:35-44](../frontend/src/components/KanbanCard.tsx#L35-L44)
+
+**Problem:** The form copies the card's text when it opens and never refreshes it. The board lock does not help, because the form is still open when the board unlocks.
+
+**Evidence:** With the edit form open on `card-1`, the AI changed its title to "AI title". The form still showed the old title. Pressing Save put the old title and details back, with no warning.
+
+ARCHITECTURE.md lists a related limit, for an AI *move*, but not this one.
+
+**Fix:** The simplest option is to close open edit forms when an AI board arrives. For example, give the `section` in `KanbanBoard` a `key` that changes in `showSavedBoard`. Unsaved text in the form is then lost, which is already the documented behaviour for moves. Add a unit test.
+
+## Medium priority
+
+### A3. Some failed saves are never reported
+
+**Where:** [useBoard.ts:45-59](../frontend/src/lib/useBoard.ts#L45-L59), [useBoard.ts:66-69](../frontend/src/lib/useBoard.ts#L66-L69), [KanbanBoard.tsx:115-136](../frontend/src/components/KanbanBoard.tsx#L115-L136)
+
+A failed save normally shows a message. In three cases, all reproduced, the change is lost and no message remains:
+
+- **Another change while the board reloads.** `updateBoard` clears the error, then the reload discards the new change.
+- **Sending a chat message while the save is failing.** The message is still sent, and `showSavedBoard` clears the error when the AI changes the board. The AI also acts on a board without the user's change.
+- **Logging out while the save is failing.** The user is logged out anyway. ARCHITECTURE.md says a last-second change is not lost.
+
+**Fix:** Have `waitForSaves` report whether the save worked. If not, do not send the chat or log out, and leave the error showing. Lock the board during the reload, as is already done for the AI.
+
+### A4. Cards cannot be dragged on touch screens
+
+**Where:** [KanbanBoard.tsx:35-39](../frontend/src/components/KanbanBoard.tsx#L35-L39), [KanbanCard.tsx:50-61](../frontend/src/components/KanbanCard.tsx#L50-L61)
+
+**Problem:** Cards have no `touch-action` style, so the browser treats the gesture as a scroll and cancels the drag.
+
+**Evidence:** In an emulated Pixel 7, the page scrolled 225px, the browser sent `pointercancel`, and the card did not move. The layout supports small screens, so this matters.
+
+**Fix:** Replace `PointerSensor` with `MouseSensor`, plus `TouchSensor` with a short press delay. Setting `touch-action: none` on the whole card would stop people scrolling the page.
+
+### A5. Cards cannot be moved from the keyboard
+
+**Where:** [KanbanBoard.tsx:35-39](../frontend/src/components/KanbanBoard.tsx#L35-L39)
+
+**Problem:** dnd-kit tells screen reader users to "press the space bar" to pick up a card, but no `KeyboardSensor` is set up, so nothing happens. This was confirmed in a browser.
+
+**Fix:** Add `KeyboardSensor` with `sortableKeyboardCoordinates`. If A1 uses `pointerWithin`, keep `closestCorners` for keyboard drags, which have no pointer. Each card also has the role `button` while containing two buttons, which assistive tools handle badly; override the role with `attributes: { role: "group" }`.
+
+### A6. AI failures are hard to diagnose
+
+**Where:** [ai.py:15-46](../backend/app/ai.py#L15-L46), [chat.py:148-149](../backend/app/chat.py#L148-L149)
+
+- **Missing settings give misleading errors.** Without `OPENROUTER_MODEL`, the server returns a bare 500. Without `OPENROUTER_API_KEY`, the user sees "The AI service returned an unexpected reply", because the `KeyError` is caught along with errors from the reply.
+- **Nothing is logged.** The status code and body from OpenRouter are discarded, so a wrong key, a retired model, and an outage look the same. This matters more with a free model, which can be withdrawn.
+
+**Fix:** Read the settings before the `try`, and raise an `AIError` such as "The AI is not set up" if either is missing. Log the original error once, where `chat` catches `AIError`. Do not log the request headers, as they contain the key.
+
+### A7. The AI can save blank titles
+
+**Where:** [chat.py:35-46](../backend/app/chat.py#L35-L46), [board.py:12-25](../backend/app/board.py#L12-L25)
+
+**Problem:** The website requires a card title, but the server does not. Operations with the titles `""` and `"   "` were both accepted and saved. The API also accepts a blank column title.
+
+**Fix:** Define one non-blank title type in `board.py` and use it for cards, columns, and AI operations. Check first that no saved board has a blank title, as it would no longer load. Run the live tests afterwards, since this changes the schema sent to the model.
+
+### A8. The documented dev server does not work
+
+**Where:** [frontend/README.md](../frontend/README.md), [frontend/AGENTS.md:40](../frontend/AGENTS.md#L40), [next.config.ts](../frontend/next.config.ts)
+
+**Problem:** `npm run dev` serves the website on port 3000, but nothing forwards `/api` to the backend. `/api/me` returns 404, so the page can only show "Could not reach the server". Trying a change means rebuilding the site or image.
+
+**Fix:** Add a development-only rewrite of `/api` to `http://127.0.0.1:8000`, and document running the backend alongside it. Otherwise, remove the command from the documentation.
+
+### A9. Untracked files need a decision
+
+**Where:** `remotion/`, `.agents/`, `.claude/`, `skills-lock.json`, `docs/TUTORIAL_SCRIPT.md`
+
+- **Large media:** `remotion/public` is 23 MB of video and audio that the capture scripts can regenerate. Once committed, it stays in the Git history.
+- **Links that only work on this computer:** the 14 entries in `.claude/skills` are links to absolute paths under `C:\Users\yanzh`. They would break for anyone else, and they reveal the username.
+- **Not part of the app:** nothing in AGENTS.md or ARCHITECTURE.md mentions `remotion/`.
+
+No API key or session token was found in these files.
+
+**Fix:** Keep the video project in its own repository, or commit its source and ignore `public/clips` and `public/voice`. Ignore `.agents/` and `.claude/skills/`, and restore them from `skills-lock.json`. Commit the pending ARCHITECTURE.md changes separately. Fix A2 before publishing the video: its narration says nothing can be overwritten while the AI works.
+
+## Low priority
+
+### A10. The chat can overwrite a save made at the same moment
+
+**Where:** [chat.py:145-152](../backend/app/chat.py#L145-L152)
+
+The board is loaded and saved over two connections. A save from another tab in between is lost, which was confirmed by forcing one there. The gap is only milliseconds, so this is unlikely. Do both in one `BEGIN IMMEDIATE` transaction. The wider "last save wins" limit between tabs is documented and reasonable for the MVP.
+
+### A11. Start and stop scripts
+
+**Where:** [scripts/](../scripts)
+
+- "Running at" is printed as soon as the container is created, even if the app then crashes. Wait for `/api/health`, as the browser tests do.
+- The old container is removed before the new one starts, so a missing `.env` leaves no app at all. Check for `.env` first.
+- The stop scripts fail if the app is not running. `docker rm -f pm` would replace both commands, though it skips the graceful shutdown.
+
+### A12. Dependencies
+
+- `npm audit` reports one moderate issue in `frontend`, in `semver`, which only the development tools use. `npm audit fix` resolves it.
+- It reports five moderate issues in `remotion`, through `@remotion/cli`. The suggested fix is a breaking change.
+- `next` and `eslint-config-next` are at 16.5.1, with 16.5.3 available. Playwright, jsdom, and some type packages also have minor updates.
+- Holding TypeScript at 6.0 and ESLint at 9 is deliberate and documented.
+
+### A13. Documentation
+
+- [AGENTS.md](../AGENTS.md) names `openai/gpt-oss-120b`, while CLAUDE.md overrides it. Tools that read only AGENTS.md get the wrong model. Update AGENTS.md and drop the override.
+- Its "Starting Point" section still calls the frontend a frontend-only demo.
+- [frontend/AGENTS.md:3](../frontend/AGENTS.md#L3) also says "demo", and refers to how it "will be connected to the backend".
+- There is no README in the project root, and no `.env.example`. A short README with the start command, and a three-line example file, would cover both.
+- Add A2 and A3 to the known limits if they are not fixed.
+
+### A14. Tests and CI
+
+- No unit test covers dragging: `handleDragEnd` is the main uncovered code in `KanbanBoard.tsx`. Browser tests cover one move between columns, but not the final position or reordering within a column. That is how A1 was missed.
+- No tests cover touch, keyboard dragging, missing AI settings, or the cases in A3.
+- There is no CI. A single GitHub Actions workflow could run lint, the type check, and the three offline test suites.
+- Python has no linter. Ruff would match ESLint on the website.
+
+### A15. Small cleanups
+
+- A card added without details is saved with the text "No details yet." ([KanbanBoard.tsx:81](../frontend/src/components/KanbanBoard.tsx#L81)). It then appears in the edit form and is sent to the AI. Save an empty string, and show the placeholder only on screen.
+- A column with one card says "1 cards" ([KanbanColumn.tsx:51](../frontend/src/components/KanbanColumn.tsx#L51)).
+- The column title field has no visible focus style ([KanbanColumn.tsx:63](../frontend/src/components/KanbanColumn.tsx#L63)).
+- The gray `#888888` on white has a contrast of about 3.5:1, below the 4.5:1 accessibility guideline for small text. It is a project color, so this is a design decision.
+- `moveCard` has checks that can never be true ([kanban.ts:43-45](../frontend/src/lib/kanban.ts#L43-L45), [81-83](../frontend/src/lib/kanban.ts#L81-L83)), and its same-column and cross-column branches could be merged. Do this with A1.
+- `chat.load_board` and `board.get_board` contain the same line. Share one function.
+- The five SVG files in `frontend/public` are unused Next.js defaults. Delete them.
+- `test` and `test:unit` in `package.json` are the same command.
+
+### A16. Before anyone else uses it
+
+These are acceptable now, because the app is limited to this computer and has one hardcoded login. They become necessary if either changes:
+
+- Store hashed passwords, and limit login attempts.
+- Expire sessions. Each login adds one that stays until logout or a restart.
+- Set the `Secure` flag on the cookie, and serve over HTTPS.
+- Limit the size of boards, messages, and chat history. A 20 MB card was accepted, and would be sent to the AI with every message.
+- Run the container as a non-root user.
+- Check the `Host` header. The server answers to any host name, so a malicious website could use DNS rebinding to reach it and log in with the known password. `TrustedHostMiddleware` is a one-line fix, and worth adding now.
+
+## What works well
+
+- **AI safety by design:** the AI can only send three kinds of operation, checked against a strict schema, and either all or none apply.
+- **Server-side rules:** one validator protects the board, whoever sends it.
+- **Ordered saves:** the save queue is short and prevents saves arriving out of order.
+- **Tests that matter:** invalid boards, user isolation, rollback, and malformed AI replies are all covered, and browser tests never touch real data.
+- **Secrets:** `.env` is ignored by Git and Docker, and no OpenRouter key appears in the Git history.
+- **Documentation:** ARCHITECTURE.md explains decisions and admits most limits.
+
+## How this was checked
+
+| Check | Result |
+| --- | --- |
+| Server tests | 87 of 87 passed |
+| Website unit tests | 57 of 57 passed, covering 96% of lines |
+| Browser tests | 21 of 21 passed |
+| ESLint and type check, `frontend` and `remotion` | Clean |
+| Live AI tests | Not run, as they call the real service |
+
+All the app's source, tests, scripts, and configuration were read. Problems described as confirmed or reproduced were triggered against a separate server with a temporary database and a fake AI. A11 comes from reading the scripts, not from running them.
+
+In `remotion/`, the capture scripts, narration, and main logic were read, but not every illustrated scene, and the video was not rendered. The third-party skills in `.agents/` were not reviewed.
