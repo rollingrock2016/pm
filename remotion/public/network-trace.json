@@ -1,0 +1,1826 @@
+{
+  "baseUrl": "http://127.0.0.1:8002",
+  "clips": {
+    "01-sign-in": {
+      "file": "clips/01-sign-in.webm",
+      "events": [
+        {
+          "t": 0.18,
+          "type": "request",
+          "method": "GET",
+          "path": "/api/me",
+          "status": 401,
+          "ms": 69,
+          "requestBody": null,
+          "responseBody": {
+            "detail": "Not logged in"
+          }
+        },
+        {
+          "t": 1.23,
+          "type": "action",
+          "label": "ready"
+        },
+        {
+          "t": 3.637,
+          "type": "action",
+          "label": "Click Username"
+        },
+        {
+          "t": 7.678,
+          "type": "action",
+          "label": "Click Password"
+        },
+        {
+          "t": 11.966,
+          "type": "action",
+          "label": "Click Sign in"
+        },
+        {
+          "t": 11.972,
+          "type": "request",
+          "method": "POST",
+          "path": "/api/login",
+          "status": 401,
+          "ms": 75,
+          "requestBody": {
+            "username": "user",
+            "password": "wrong"
+          },
+          "responseBody": {
+            "detail": "Invalid username or password"
+          }
+        },
+        {
+          "t": 16.967,
+          "type": "action",
+          "label": "Click Password"
+        },
+        {
+          "t": 21.076,
+          "type": "action",
+          "label": "Click Sign in"
+        },
+        {
+          "t": 21.081,
+          "type": "request",
+          "method": "POST",
+          "path": "/api/login",
+          "status": 200,
+          "ms": 11,
+          "requestBody": {
+            "username": "user",
+            "password": "password"
+          },
+          "responseBody": {
+            "username": "user"
+          },
+          "setCookie": "session=<redacted>; HttpOnly; Path=/; SameSite=lax"
+        },
+        {
+          "t": 21.092,
+          "type": "request",
+          "method": "GET",
+          "path": "/api/board",
+          "status": 200,
+          "ms": 32,
+          "requestBody": null,
+          "responseBody": {
+            "columns": [
+              {
+                "id": "col-backlog",
+                "title": "Backlog",
+                "cardIds": [
+                  "card-1",
+                  "card-2"
+                ]
+              },
+              {
+                "id": "col-discovery",
+                "title": "Discovery",
+                "cardIds": [
+                  "card-3"
+                ]
+              },
+              {
+                "id": "col-progress",
+                "title": "In Progress",
+                "cardIds": [
+                  "card-4",
+                  "card-5"
+                ]
+              },
+              {
+                "id": "col-review",
+                "title": "Review",
+                "cardIds": [
+                  "card-6"
+                ]
+              },
+              {
+                "id": "col-done",
+                "title": "Done",
+                "cardIds": [
+                  "card-7",
+                  "card-8"
+                ]
+              }
+            ],
+            "cards": {
+              "card-1": {
+                "id": "card-1",
+                "title": "Align roadmap themes",
+                "details": "Draft quarterly themes with impact statements and metrics."
+              },
+              "card-2": {
+                "id": "card-2",
+                "title": "Gather customer signals",
+                "details": "Review support tags, sales notes, and churn feedback."
+              },
+              "card-3": {
+                "id": "card-3",
+                "title": "Prototype analytics view",
+                "details": "Sketch initial dashboard layout and key drill-downs."
+              },
+              "card-4": {
+                "id": "card-4",
+                "title": "Refine status language",
+                "details": "Standardize column labels and tone across the board."
+              },
+              "card-5": {
+                "id": "card-5",
+                "title": "Design card layout",
+                "details": "Add hierarchy and spacing for scanning dense lists."
+              },
+              "card-6": {
+                "id": "card-6",
+                "title": "QA micro-interactions",
+                "details": "Verify hover, focus, and loading states."
+              },
+              "card-7": {
+                "id": "card-7",
+                "title": "Ship marketing page",
+                "details": "Final copy approved and asset pack delivered."
+              },
+              "card-8": {
+                "id": "card-8",
+                "title": "Close onboarding sprint",
+                "details": "Document release notes and share internally."
+              }
+            }
+          }
+        }
+      ]
+    },
+    "02-add-card": {
+      "file": "clips/02-add-card.webm",
+      "events": [
+        {
+          "t": 0.16,
+          "type": "request",
+          "method": "GET",
+          "path": "/api/me",
+          "status": 200,
+          "ms": 8,
+          "requestBody": null,
+          "responseBody": {
+            "username": "user"
+          }
+        },
+        {
+          "t": 0.169,
+          "type": "request",
+          "method": "GET",
+          "path": "/api/board",
+          "status": 200,
+          "ms": 24,
+          "requestBody": null,
+          "responseBody": {
+            "columns": [
+              {
+                "id": "col-backlog",
+                "title": "Backlog",
+                "cardIds": [
+                  "card-1",
+                  "card-2"
+                ]
+              },
+              {
+                "id": "col-discovery",
+                "title": "Discovery",
+                "cardIds": [
+                  "card-3"
+                ]
+              },
+              {
+                "id": "col-progress",
+                "title": "In Progress",
+                "cardIds": [
+                  "card-4",
+                  "card-5"
+                ]
+              },
+              {
+                "id": "col-review",
+                "title": "Review",
+                "cardIds": [
+                  "card-6"
+                ]
+              },
+              {
+                "id": "col-done",
+                "title": "Done",
+                "cardIds": [
+                  "card-7",
+                  "card-8"
+                ]
+              }
+            ],
+            "cards": {
+              "card-1": {
+                "id": "card-1",
+                "title": "Align roadmap themes",
+                "details": "Draft quarterly themes with impact statements and metrics."
+              },
+              "card-2": {
+                "id": "card-2",
+                "title": "Gather customer signals",
+                "details": "Review support tags, sales notes, and churn feedback."
+              },
+              "card-3": {
+                "id": "card-3",
+                "title": "Prototype analytics view",
+                "details": "Sketch initial dashboard layout and key drill-downs."
+              },
+              "card-4": {
+                "id": "card-4",
+                "title": "Refine status language",
+                "details": "Standardize column labels and tone across the board."
+              },
+              "card-5": {
+                "id": "card-5",
+                "title": "Design card layout",
+                "details": "Add hierarchy and spacing for scanning dense lists."
+              },
+              "card-6": {
+                "id": "card-6",
+                "title": "QA micro-interactions",
+                "details": "Verify hover, focus, and loading states."
+              },
+              "card-7": {
+                "id": "card-7",
+                "title": "Ship marketing page",
+                "details": "Final copy approved and asset pack delivered."
+              },
+              "card-8": {
+                "id": "card-8",
+                "title": "Close onboarding sprint",
+                "details": "Document release notes and share internally."
+              }
+            }
+          }
+        },
+        {
+          "t": 1.248,
+          "type": "action",
+          "label": "ready"
+        },
+        {
+          "t": 3.845,
+          "type": "action",
+          "label": "Click Add a card"
+        },
+        {
+          "t": 7.872,
+          "type": "action",
+          "label": "Click Card title"
+        },
+        {
+          "t": 13.285,
+          "type": "action",
+          "label": "Click Details"
+        },
+        {
+          "t": 19.918,
+          "type": "action",
+          "label": "Click Add card"
+        },
+        {
+          "t": 19.932,
+          "type": "request",
+          "method": "PUT",
+          "path": "/api/board",
+          "status": 204,
+          "ms": 26,
+          "requestBody": {
+            "cards": {
+              "card-1": {
+                "id": "card-1",
+                "title": "Align roadmap themes",
+                "details": "Draft quarterly themes with impact statements and metrics."
+              },
+              "card-2": {
+                "id": "card-2",
+                "title": "Gather customer signals",
+                "details": "Review support tags, sales notes, and churn feedback."
+              },
+              "card-3": {
+                "id": "card-3",
+                "title": "Prototype analytics view",
+                "details": "Sketch initial dashboard layout and key drill-downs."
+              },
+              "card-4": {
+                "id": "card-4",
+                "title": "Refine status language",
+                "details": "Standardize column labels and tone across the board."
+              },
+              "card-5": {
+                "id": "card-5",
+                "title": "Design card layout",
+                "details": "Add hierarchy and spacing for scanning dense lists."
+              },
+              "card-6": {
+                "id": "card-6",
+                "title": "QA micro-interactions",
+                "details": "Verify hover, focus, and loading states."
+              },
+              "card-7": {
+                "id": "card-7",
+                "title": "Ship marketing page",
+                "details": "Final copy approved and asset pack delivered."
+              },
+              "card-8": {
+                "id": "card-8",
+                "title": "Close onboarding sprint",
+                "details": "Document release notes and share internally."
+              },
+              "card-io5cnemxkireww": {
+                "id": "card-io5cnemxkireww",
+                "title": "Write launch checklist",
+                "details": "Owners, dates and a go/no-go call."
+              }
+            },
+            "columns": [
+              {
+                "id": "col-backlog",
+                "title": "Backlog",
+                "cardIds": [
+                  "card-1",
+                  "card-2",
+                  "card-io5cnemxkireww"
+                ]
+              },
+              {
+                "id": "col-discovery",
+                "title": "Discovery",
+                "cardIds": [
+                  "card-3"
+                ]
+              },
+              {
+                "id": "col-progress",
+                "title": "In Progress",
+                "cardIds": [
+                  "card-4",
+                  "card-5"
+                ]
+              },
+              {
+                "id": "col-review",
+                "title": "Review",
+                "cardIds": [
+                  "card-6"
+                ]
+              },
+              {
+                "id": "col-done",
+                "title": "Done",
+                "cardIds": [
+                  "card-7",
+                  "card-8"
+                ]
+              }
+            ]
+          },
+          "responseBody": null
+        }
+      ]
+    },
+    "03-edit-card": {
+      "file": "clips/03-edit-card.webm",
+      "events": [
+        {
+          "t": 0.13,
+          "type": "request",
+          "method": "GET",
+          "path": "/api/me",
+          "status": 200,
+          "ms": 7,
+          "requestBody": null,
+          "responseBody": {
+            "username": "user"
+          }
+        },
+        {
+          "t": 0.139,
+          "type": "request",
+          "method": "GET",
+          "path": "/api/board",
+          "status": 200,
+          "ms": 20,
+          "requestBody": null,
+          "responseBody": {
+            "columns": [
+              {
+                "id": "col-backlog",
+                "title": "Backlog",
+                "cardIds": [
+                  "card-1",
+                  "card-2"
+                ]
+              },
+              {
+                "id": "col-discovery",
+                "title": "Discovery",
+                "cardIds": [
+                  "card-3"
+                ]
+              },
+              {
+                "id": "col-progress",
+                "title": "In Progress",
+                "cardIds": [
+                  "card-4",
+                  "card-5"
+                ]
+              },
+              {
+                "id": "col-review",
+                "title": "Review",
+                "cardIds": [
+                  "card-6"
+                ]
+              },
+              {
+                "id": "col-done",
+                "title": "Done",
+                "cardIds": [
+                  "card-7",
+                  "card-8"
+                ]
+              }
+            ],
+            "cards": {
+              "card-1": {
+                "id": "card-1",
+                "title": "Align roadmap themes",
+                "details": "Draft quarterly themes with impact statements and metrics."
+              },
+              "card-2": {
+                "id": "card-2",
+                "title": "Gather customer signals",
+                "details": "Review support tags, sales notes, and churn feedback."
+              },
+              "card-3": {
+                "id": "card-3",
+                "title": "Prototype analytics view",
+                "details": "Sketch initial dashboard layout and key drill-downs."
+              },
+              "card-4": {
+                "id": "card-4",
+                "title": "Refine status language",
+                "details": "Standardize column labels and tone across the board."
+              },
+              "card-5": {
+                "id": "card-5",
+                "title": "Design card layout",
+                "details": "Add hierarchy and spacing for scanning dense lists."
+              },
+              "card-6": {
+                "id": "card-6",
+                "title": "QA micro-interactions",
+                "details": "Verify hover, focus, and loading states."
+              },
+              "card-7": {
+                "id": "card-7",
+                "title": "Ship marketing page",
+                "details": "Final copy approved and asset pack delivered."
+              },
+              "card-8": {
+                "id": "card-8",
+                "title": "Close onboarding sprint",
+                "details": "Document release notes and share internally."
+              }
+            }
+          }
+        },
+        {
+          "t": 1.182,
+          "type": "action",
+          "label": "ready"
+        },
+        {
+          "t": 3.678,
+          "type": "action",
+          "label": "Click Edit"
+        },
+        {
+          "t": 7.521,
+          "type": "action",
+          "label": "Click Card title"
+        },
+        {
+          "t": 13.122,
+          "type": "action",
+          "label": "Click Save"
+        },
+        {
+          "t": 13.131,
+          "type": "request",
+          "method": "PUT",
+          "path": "/api/board",
+          "status": 204,
+          "ms": 13,
+          "requestBody": {
+            "columns": [
+              {
+                "id": "col-backlog",
+                "title": "Backlog",
+                "cardIds": [
+                  "card-1",
+                  "card-2"
+                ]
+              },
+              {
+                "id": "col-discovery",
+                "title": "Discovery",
+                "cardIds": [
+                  "card-3"
+                ]
+              },
+              {
+                "id": "col-progress",
+                "title": "In Progress",
+                "cardIds": [
+                  "card-4",
+                  "card-5"
+                ]
+              },
+              {
+                "id": "col-review",
+                "title": "Review",
+                "cardIds": [
+                  "card-6"
+                ]
+              },
+              {
+                "id": "col-done",
+                "title": "Done",
+                "cardIds": [
+                  "card-7",
+                  "card-8"
+                ]
+              }
+            ],
+            "cards": {
+              "card-1": {
+                "id": "card-1",
+                "title": "Align Q3 roadmap themes",
+                "details": "Draft quarterly themes with impact statements and metrics."
+              },
+              "card-2": {
+                "id": "card-2",
+                "title": "Gather customer signals",
+                "details": "Review support tags, sales notes, and churn feedback."
+              },
+              "card-3": {
+                "id": "card-3",
+                "title": "Prototype analytics view",
+                "details": "Sketch initial dashboard layout and key drill-downs."
+              },
+              "card-4": {
+                "id": "card-4",
+                "title": "Refine status language",
+                "details": "Standardize column labels and tone across the board."
+              },
+              "card-5": {
+                "id": "card-5",
+                "title": "Design card layout",
+                "details": "Add hierarchy and spacing for scanning dense lists."
+              },
+              "card-6": {
+                "id": "card-6",
+                "title": "QA micro-interactions",
+                "details": "Verify hover, focus, and loading states."
+              },
+              "card-7": {
+                "id": "card-7",
+                "title": "Ship marketing page",
+                "details": "Final copy approved and asset pack delivered."
+              },
+              "card-8": {
+                "id": "card-8",
+                "title": "Close onboarding sprint",
+                "details": "Document release notes and share internally."
+              }
+            }
+          },
+          "responseBody": null
+        }
+      ]
+    },
+    "04-drag-card": {
+      "file": "clips/04-drag-card.webm",
+      "events": [
+        {
+          "t": 0.131,
+          "type": "request",
+          "method": "GET",
+          "path": "/api/me",
+          "status": 200,
+          "ms": 8,
+          "requestBody": null,
+          "responseBody": {
+            "username": "user"
+          }
+        },
+        {
+          "t": 0.14,
+          "type": "request",
+          "method": "GET",
+          "path": "/api/board",
+          "status": 200,
+          "ms": 23,
+          "requestBody": null,
+          "responseBody": {
+            "columns": [
+              {
+                "id": "col-backlog",
+                "title": "Backlog",
+                "cardIds": [
+                  "card-1",
+                  "card-2"
+                ]
+              },
+              {
+                "id": "col-discovery",
+                "title": "Discovery",
+                "cardIds": [
+                  "card-3"
+                ]
+              },
+              {
+                "id": "col-progress",
+                "title": "In Progress",
+                "cardIds": [
+                  "card-4",
+                  "card-5"
+                ]
+              },
+              {
+                "id": "col-review",
+                "title": "Review",
+                "cardIds": [
+                  "card-6"
+                ]
+              },
+              {
+                "id": "col-done",
+                "title": "Done",
+                "cardIds": [
+                  "card-7",
+                  "card-8"
+                ]
+              }
+            ],
+            "cards": {
+              "card-1": {
+                "id": "card-1",
+                "title": "Align roadmap themes",
+                "details": "Draft quarterly themes with impact statements and metrics."
+              },
+              "card-2": {
+                "id": "card-2",
+                "title": "Gather customer signals",
+                "details": "Review support tags, sales notes, and churn feedback."
+              },
+              "card-3": {
+                "id": "card-3",
+                "title": "Prototype analytics view",
+                "details": "Sketch initial dashboard layout and key drill-downs."
+              },
+              "card-4": {
+                "id": "card-4",
+                "title": "Refine status language",
+                "details": "Standardize column labels and tone across the board."
+              },
+              "card-5": {
+                "id": "card-5",
+                "title": "Design card layout",
+                "details": "Add hierarchy and spacing for scanning dense lists."
+              },
+              "card-6": {
+                "id": "card-6",
+                "title": "QA micro-interactions",
+                "details": "Verify hover, focus, and loading states."
+              },
+              "card-7": {
+                "id": "card-7",
+                "title": "Ship marketing page",
+                "details": "Final copy approved and asset pack delivered."
+              },
+              "card-8": {
+                "id": "card-8",
+                "title": "Close onboarding sprint",
+                "details": "Document release notes and share internally."
+              }
+            }
+          }
+        },
+        {
+          "t": 1.188,
+          "type": "action",
+          "label": "ready"
+        },
+        {
+          "t": 3.809,
+          "type": "action",
+          "label": "Drag Gather customer signals"
+        },
+        {
+          "t": 5.811,
+          "type": "action",
+          "label": "Drop on Discovery"
+        },
+        {
+          "t": 5.823,
+          "type": "request",
+          "method": "PUT",
+          "path": "/api/board",
+          "status": 204,
+          "ms": 27,
+          "requestBody": {
+            "columns": [
+              {
+                "id": "col-backlog",
+                "title": "Backlog",
+                "cardIds": [
+                  "card-1"
+                ]
+              },
+              {
+                "id": "col-discovery",
+                "title": "Discovery",
+                "cardIds": [
+                  "card-2",
+                  "card-3"
+                ]
+              },
+              {
+                "id": "col-progress",
+                "title": "In Progress",
+                "cardIds": [
+                  "card-4",
+                  "card-5"
+                ]
+              },
+              {
+                "id": "col-review",
+                "title": "Review",
+                "cardIds": [
+                  "card-6"
+                ]
+              },
+              {
+                "id": "col-done",
+                "title": "Done",
+                "cardIds": [
+                  "card-7",
+                  "card-8"
+                ]
+              }
+            ],
+            "cards": {
+              "card-1": {
+                "id": "card-1",
+                "title": "Align roadmap themes",
+                "details": "Draft quarterly themes with impact statements and metrics."
+              },
+              "card-2": {
+                "id": "card-2",
+                "title": "Gather customer signals",
+                "details": "Review support tags, sales notes, and churn feedback."
+              },
+              "card-3": {
+                "id": "card-3",
+                "title": "Prototype analytics view",
+                "details": "Sketch initial dashboard layout and key drill-downs."
+              },
+              "card-4": {
+                "id": "card-4",
+                "title": "Refine status language",
+                "details": "Standardize column labels and tone across the board."
+              },
+              "card-5": {
+                "id": "card-5",
+                "title": "Design card layout",
+                "details": "Add hierarchy and spacing for scanning dense lists."
+              },
+              "card-6": {
+                "id": "card-6",
+                "title": "QA micro-interactions",
+                "details": "Verify hover, focus, and loading states."
+              },
+              "card-7": {
+                "id": "card-7",
+                "title": "Ship marketing page",
+                "details": "Final copy approved and asset pack delivered."
+              },
+              "card-8": {
+                "id": "card-8",
+                "title": "Close onboarding sprint",
+                "details": "Document release notes and share internally."
+              }
+            }
+          },
+          "responseBody": null
+        }
+      ]
+    },
+    "05-rename-column": {
+      "file": "clips/05-rename-column.webm",
+      "events": [
+        {
+          "t": 0.134,
+          "type": "request",
+          "method": "GET",
+          "path": "/api/me",
+          "status": 200,
+          "ms": 17,
+          "requestBody": null,
+          "responseBody": {
+            "username": "user"
+          }
+        },
+        {
+          "t": 0.154,
+          "type": "request",
+          "method": "GET",
+          "path": "/api/board",
+          "status": 200,
+          "ms": 25,
+          "requestBody": null,
+          "responseBody": {
+            "columns": [
+              {
+                "id": "col-backlog",
+                "title": "Backlog",
+                "cardIds": [
+                  "card-1",
+                  "card-2"
+                ]
+              },
+              {
+                "id": "col-discovery",
+                "title": "Discovery",
+                "cardIds": [
+                  "card-3"
+                ]
+              },
+              {
+                "id": "col-progress",
+                "title": "In Progress",
+                "cardIds": [
+                  "card-4",
+                  "card-5"
+                ]
+              },
+              {
+                "id": "col-review",
+                "title": "Review",
+                "cardIds": [
+                  "card-6"
+                ]
+              },
+              {
+                "id": "col-done",
+                "title": "Done",
+                "cardIds": [
+                  "card-7",
+                  "card-8"
+                ]
+              }
+            ],
+            "cards": {
+              "card-1": {
+                "id": "card-1",
+                "title": "Align roadmap themes",
+                "details": "Draft quarterly themes with impact statements and metrics."
+              },
+              "card-2": {
+                "id": "card-2",
+                "title": "Gather customer signals",
+                "details": "Review support tags, sales notes, and churn feedback."
+              },
+              "card-3": {
+                "id": "card-3",
+                "title": "Prototype analytics view",
+                "details": "Sketch initial dashboard layout and key drill-downs."
+              },
+              "card-4": {
+                "id": "card-4",
+                "title": "Refine status language",
+                "details": "Standardize column labels and tone across the board."
+              },
+              "card-5": {
+                "id": "card-5",
+                "title": "Design card layout",
+                "details": "Add hierarchy and spacing for scanning dense lists."
+              },
+              "card-6": {
+                "id": "card-6",
+                "title": "QA micro-interactions",
+                "details": "Verify hover, focus, and loading states."
+              },
+              "card-7": {
+                "id": "card-7",
+                "title": "Ship marketing page",
+                "details": "Final copy approved and asset pack delivered."
+              },
+              "card-8": {
+                "id": "card-8",
+                "title": "Close onboarding sprint",
+                "details": "Document release notes and share internally."
+              }
+            }
+          }
+        },
+        {
+          "t": 1.212,
+          "type": "action",
+          "label": "ready"
+        },
+        {
+          "t": 3.864,
+          "type": "action",
+          "label": "Click Column title"
+        },
+        {
+          "t": 5.74,
+          "type": "action",
+          "label": "Typed, not saved"
+        },
+        {
+          "t": 7.257,
+          "type": "action",
+          "label": "Press Enter"
+        },
+        {
+          "t": 7.263,
+          "type": "request",
+          "method": "PUT",
+          "path": "/api/board",
+          "status": 204,
+          "ms": 16,
+          "requestBody": {
+            "columns": [
+              {
+                "id": "col-backlog",
+                "title": "Ideas",
+                "cardIds": [
+                  "card-1",
+                  "card-2"
+                ]
+              },
+              {
+                "id": "col-discovery",
+                "title": "Discovery",
+                "cardIds": [
+                  "card-3"
+                ]
+              },
+              {
+                "id": "col-progress",
+                "title": "In Progress",
+                "cardIds": [
+                  "card-4",
+                  "card-5"
+                ]
+              },
+              {
+                "id": "col-review",
+                "title": "Review",
+                "cardIds": [
+                  "card-6"
+                ]
+              },
+              {
+                "id": "col-done",
+                "title": "Done",
+                "cardIds": [
+                  "card-7",
+                  "card-8"
+                ]
+              }
+            ],
+            "cards": {
+              "card-1": {
+                "id": "card-1",
+                "title": "Align roadmap themes",
+                "details": "Draft quarterly themes with impact statements and metrics."
+              },
+              "card-2": {
+                "id": "card-2",
+                "title": "Gather customer signals",
+                "details": "Review support tags, sales notes, and churn feedback."
+              },
+              "card-3": {
+                "id": "card-3",
+                "title": "Prototype analytics view",
+                "details": "Sketch initial dashboard layout and key drill-downs."
+              },
+              "card-4": {
+                "id": "card-4",
+                "title": "Refine status language",
+                "details": "Standardize column labels and tone across the board."
+              },
+              "card-5": {
+                "id": "card-5",
+                "title": "Design card layout",
+                "details": "Add hierarchy and spacing for scanning dense lists."
+              },
+              "card-6": {
+                "id": "card-6",
+                "title": "QA micro-interactions",
+                "details": "Verify hover, focus, and loading states."
+              },
+              "card-7": {
+                "id": "card-7",
+                "title": "Ship marketing page",
+                "details": "Final copy approved and asset pack delivered."
+              },
+              "card-8": {
+                "id": "card-8",
+                "title": "Close onboarding sprint",
+                "details": "Document release notes and share internally."
+              }
+            }
+          },
+          "responseBody": null
+        }
+      ]
+    },
+    "06-delete-card": {
+      "file": "clips/06-delete-card.webm",
+      "events": [
+        {
+          "t": 0.131,
+          "type": "request",
+          "method": "GET",
+          "path": "/api/me",
+          "status": 200,
+          "ms": 18,
+          "requestBody": null,
+          "responseBody": {
+            "username": "user"
+          }
+        },
+        {
+          "t": 0.149,
+          "type": "request",
+          "method": "GET",
+          "path": "/api/board",
+          "status": 200,
+          "ms": 23,
+          "requestBody": null,
+          "responseBody": {
+            "columns": [
+              {
+                "id": "col-backlog",
+                "title": "Backlog",
+                "cardIds": [
+                  "card-1",
+                  "card-2"
+                ]
+              },
+              {
+                "id": "col-discovery",
+                "title": "Discovery",
+                "cardIds": [
+                  "card-3"
+                ]
+              },
+              {
+                "id": "col-progress",
+                "title": "In Progress",
+                "cardIds": [
+                  "card-4",
+                  "card-5"
+                ]
+              },
+              {
+                "id": "col-review",
+                "title": "Review",
+                "cardIds": [
+                  "card-6"
+                ]
+              },
+              {
+                "id": "col-done",
+                "title": "Done",
+                "cardIds": [
+                  "card-7",
+                  "card-8"
+                ]
+              }
+            ],
+            "cards": {
+              "card-1": {
+                "id": "card-1",
+                "title": "Align roadmap themes",
+                "details": "Draft quarterly themes with impact statements and metrics."
+              },
+              "card-2": {
+                "id": "card-2",
+                "title": "Gather customer signals",
+                "details": "Review support tags, sales notes, and churn feedback."
+              },
+              "card-3": {
+                "id": "card-3",
+                "title": "Prototype analytics view",
+                "details": "Sketch initial dashboard layout and key drill-downs."
+              },
+              "card-4": {
+                "id": "card-4",
+                "title": "Refine status language",
+                "details": "Standardize column labels and tone across the board."
+              },
+              "card-5": {
+                "id": "card-5",
+                "title": "Design card layout",
+                "details": "Add hierarchy and spacing for scanning dense lists."
+              },
+              "card-6": {
+                "id": "card-6",
+                "title": "QA micro-interactions",
+                "details": "Verify hover, focus, and loading states."
+              },
+              "card-7": {
+                "id": "card-7",
+                "title": "Ship marketing page",
+                "details": "Final copy approved and asset pack delivered."
+              },
+              "card-8": {
+                "id": "card-8",
+                "title": "Close onboarding sprint",
+                "details": "Document release notes and share internally."
+              }
+            }
+          }
+        },
+        {
+          "t": 1.212,
+          "type": "action",
+          "label": "ready"
+        },
+        {
+          "t": 6.302,
+          "type": "action",
+          "label": "Click Delete"
+        },
+        {
+          "t": 6.314,
+          "type": "request",
+          "method": "PUT",
+          "path": "/api/board",
+          "status": 204,
+          "ms": 12,
+          "requestBody": {
+            "cards": {
+              "card-1": {
+                "id": "card-1",
+                "title": "Align roadmap themes",
+                "details": "Draft quarterly themes with impact statements and metrics."
+              },
+              "card-2": {
+                "id": "card-2",
+                "title": "Gather customer signals",
+                "details": "Review support tags, sales notes, and churn feedback."
+              },
+              "card-3": {
+                "id": "card-3",
+                "title": "Prototype analytics view",
+                "details": "Sketch initial dashboard layout and key drill-downs."
+              },
+              "card-4": {
+                "id": "card-4",
+                "title": "Refine status language",
+                "details": "Standardize column labels and tone across the board."
+              },
+              "card-5": {
+                "id": "card-5",
+                "title": "Design card layout",
+                "details": "Add hierarchy and spacing for scanning dense lists."
+              },
+              "card-6": {
+                "id": "card-6",
+                "title": "QA micro-interactions",
+                "details": "Verify hover, focus, and loading states."
+              },
+              "card-8": {
+                "id": "card-8",
+                "title": "Close onboarding sprint",
+                "details": "Document release notes and share internally."
+              }
+            },
+            "columns": [
+              {
+                "id": "col-backlog",
+                "title": "Backlog",
+                "cardIds": [
+                  "card-1",
+                  "card-2"
+                ]
+              },
+              {
+                "id": "col-discovery",
+                "title": "Discovery",
+                "cardIds": [
+                  "card-3"
+                ]
+              },
+              {
+                "id": "col-progress",
+                "title": "In Progress",
+                "cardIds": [
+                  "card-4",
+                  "card-5"
+                ]
+              },
+              {
+                "id": "col-review",
+                "title": "Review",
+                "cardIds": [
+                  "card-6"
+                ]
+              },
+              {
+                "id": "col-done",
+                "title": "Done",
+                "cardIds": [
+                  "card-8"
+                ]
+              }
+            ]
+          },
+          "responseBody": null
+        }
+      ]
+    },
+    "07-ai-chat": {
+      "file": "clips/07-ai-chat.webm",
+      "events": [
+        {
+          "t": 0.138,
+          "type": "request",
+          "method": "GET",
+          "path": "/api/me",
+          "status": 200,
+          "ms": 9,
+          "requestBody": null,
+          "responseBody": {
+            "username": "user"
+          }
+        },
+        {
+          "t": 0.148,
+          "type": "request",
+          "method": "GET",
+          "path": "/api/board",
+          "status": 200,
+          "ms": 20,
+          "requestBody": null,
+          "responseBody": {
+            "columns": [
+              {
+                "id": "col-backlog",
+                "title": "Backlog",
+                "cardIds": [
+                  "card-1",
+                  "card-2"
+                ]
+              },
+              {
+                "id": "col-discovery",
+                "title": "Discovery",
+                "cardIds": [
+                  "card-3"
+                ]
+              },
+              {
+                "id": "col-progress",
+                "title": "In Progress",
+                "cardIds": [
+                  "card-4",
+                  "card-5"
+                ]
+              },
+              {
+                "id": "col-review",
+                "title": "Review",
+                "cardIds": [
+                  "card-6"
+                ]
+              },
+              {
+                "id": "col-done",
+                "title": "Done",
+                "cardIds": [
+                  "card-7",
+                  "card-8"
+                ]
+              }
+            ],
+            "cards": {
+              "card-1": {
+                "id": "card-1",
+                "title": "Align roadmap themes",
+                "details": "Draft quarterly themes with impact statements and metrics."
+              },
+              "card-2": {
+                "id": "card-2",
+                "title": "Gather customer signals",
+                "details": "Review support tags, sales notes, and churn feedback."
+              },
+              "card-3": {
+                "id": "card-3",
+                "title": "Prototype analytics view",
+                "details": "Sketch initial dashboard layout and key drill-downs."
+              },
+              "card-4": {
+                "id": "card-4",
+                "title": "Refine status language",
+                "details": "Standardize column labels and tone across the board."
+              },
+              "card-5": {
+                "id": "card-5",
+                "title": "Design card layout",
+                "details": "Add hierarchy and spacing for scanning dense lists."
+              },
+              "card-6": {
+                "id": "card-6",
+                "title": "QA micro-interactions",
+                "details": "Verify hover, focus, and loading states."
+              },
+              "card-7": {
+                "id": "card-7",
+                "title": "Ship marketing page",
+                "details": "Final copy approved and asset pack delivered."
+              },
+              "card-8": {
+                "id": "card-8",
+                "title": "Close onboarding sprint",
+                "details": "Document release notes and share internally."
+              }
+            }
+          }
+        },
+        {
+          "t": 1.198,
+          "type": "action",
+          "label": "ready"
+        },
+        {
+          "t": 3.837,
+          "type": "action",
+          "label": "Click Ask AI"
+        },
+        {
+          "t": 7.806,
+          "type": "action",
+          "label": "Click Message"
+        },
+        {
+          "t": 17.02,
+          "type": "action",
+          "label": "Send message"
+        },
+        {
+          "t": 17.028,
+          "type": "request",
+          "method": "POST",
+          "path": "/api/chat",
+          "status": 200,
+          "ms": 2749,
+          "requestBody": {
+            "message": "Add a card called Book venue to Backlog, and move Gather customer signals to Discovery.",
+            "history": []
+          },
+          "responseBody": {
+            "reply": "Added Book venue to Backlog and moved Gather customer signals to Discovery.",
+            "board": {
+              "columns": [
+                {
+                  "id": "col-backlog",
+                  "title": "Backlog",
+                  "cardIds": [
+                    "card-1",
+                    "card-793a497780ac408db749352801826b3d"
+                  ]
+                },
+                {
+                  "id": "col-discovery",
+                  "title": "Discovery",
+                  "cardIds": [
+                    "card-3",
+                    "card-2"
+                  ]
+                },
+                {
+                  "id": "col-progress",
+                  "title": "In Progress",
+                  "cardIds": [
+                    "card-4",
+                    "card-5"
+                  ]
+                },
+                {
+                  "id": "col-review",
+                  "title": "Review",
+                  "cardIds": [
+                    "card-6"
+                  ]
+                },
+                {
+                  "id": "col-done",
+                  "title": "Done",
+                  "cardIds": [
+                    "card-7",
+                    "card-8"
+                  ]
+                }
+              ],
+              "cards": {
+                "card-1": {
+                  "id": "card-1",
+                  "title": "Align roadmap themes",
+                  "details": "Draft quarterly themes with impact statements and metrics."
+                },
+                "card-2": {
+                  "id": "card-2",
+                  "title": "Gather customer signals",
+                  "details": "Review support tags, sales notes, and churn feedback."
+                },
+                "card-3": {
+                  "id": "card-3",
+                  "title": "Prototype analytics view",
+                  "details": "Sketch initial dashboard layout and key drill-downs."
+                },
+                "card-4": {
+                  "id": "card-4",
+                  "title": "Refine status language",
+                  "details": "Standardize column labels and tone across the board."
+                },
+                "card-5": {
+                  "id": "card-5",
+                  "title": "Design card layout",
+                  "details": "Add hierarchy and spacing for scanning dense lists."
+                },
+                "card-6": {
+                  "id": "card-6",
+                  "title": "QA micro-interactions",
+                  "details": "Verify hover, focus, and loading states."
+                },
+                "card-7": {
+                  "id": "card-7",
+                  "title": "Ship marketing page",
+                  "details": "Final copy approved and asset pack delivered."
+                },
+                "card-8": {
+                  "id": "card-8",
+                  "title": "Close onboarding sprint",
+                  "details": "Document release notes and share internally."
+                },
+                "card-793a497780ac408db749352801826b3d": {
+                  "id": "card-793a497780ac408db749352801826b3d",
+                  "title": "Book venue",
+                  "details": ""
+                }
+              }
+            }
+          }
+        },
+        {
+          "t": 22.798,
+          "type": "action",
+          "label": "guardrail"
+        },
+        {
+          "t": 24.749,
+          "type": "action",
+          "label": "Click Message"
+        },
+        {
+          "t": 30.911,
+          "type": "action",
+          "label": "Send message"
+        },
+        {
+          "t": 30.918,
+          "type": "request",
+          "method": "POST",
+          "path": "/api/chat",
+          "status": 200,
+          "ms": 2333,
+          "requestBody": {
+            "message": "Please delete the Close onboarding sprint card.",
+            "history": [
+              {
+                "role": "user",
+                "content": "Add a card called Book venue to Backlog, and move Gather customer signals to Discovery."
+              },
+              {
+                "role": "assistant",
+                "content": "Added Book venue to Backlog and moved Gather customer signals to Discovery."
+              }
+            ]
+          },
+          "responseBody": {
+            "reply": "I can't delete the Close onboarding sprint card.",
+            "board": null
+          }
+        }
+      ]
+    },
+    "08-persist-logout": {
+      "file": "clips/08-persist-logout.webm",
+      "events": [
+        {
+          "t": 0.133,
+          "type": "request",
+          "method": "GET",
+          "path": "/api/me",
+          "status": 200,
+          "ms": 17,
+          "requestBody": null,
+          "responseBody": {
+            "username": "user"
+          }
+        },
+        {
+          "t": 0.153,
+          "type": "request",
+          "method": "GET",
+          "path": "/api/board",
+          "status": 200,
+          "ms": 15,
+          "requestBody": null,
+          "responseBody": {
+            "columns": [
+              {
+                "id": "col-backlog",
+                "title": "Backlog",
+                "cardIds": [
+                  "card-1",
+                  "card-793a497780ac408db749352801826b3d"
+                ]
+              },
+              {
+                "id": "col-discovery",
+                "title": "Discovery",
+                "cardIds": [
+                  "card-3",
+                  "card-2"
+                ]
+              },
+              {
+                "id": "col-progress",
+                "title": "In Progress",
+                "cardIds": [
+                  "card-4",
+                  "card-5"
+                ]
+              },
+              {
+                "id": "col-review",
+                "title": "Review",
+                "cardIds": [
+                  "card-6"
+                ]
+              },
+              {
+                "id": "col-done",
+                "title": "Done",
+                "cardIds": [
+                  "card-7",
+                  "card-8"
+                ]
+              }
+            ],
+            "cards": {
+              "card-1": {
+                "id": "card-1",
+                "title": "Align roadmap themes",
+                "details": "Draft quarterly themes with impact statements and metrics."
+              },
+              "card-2": {
+                "id": "card-2",
+                "title": "Gather customer signals",
+                "details": "Review support tags, sales notes, and churn feedback."
+              },
+              "card-3": {
+                "id": "card-3",
+                "title": "Prototype analytics view",
+                "details": "Sketch initial dashboard layout and key drill-downs."
+              },
+              "card-4": {
+                "id": "card-4",
+                "title": "Refine status language",
+                "details": "Standardize column labels and tone across the board."
+              },
+              "card-5": {
+                "id": "card-5",
+                "title": "Design card layout",
+                "details": "Add hierarchy and spacing for scanning dense lists."
+              },
+              "card-6": {
+                "id": "card-6",
+                "title": "QA micro-interactions",
+                "details": "Verify hover, focus, and loading states."
+              },
+              "card-7": {
+                "id": "card-7",
+                "title": "Ship marketing page",
+                "details": "Final copy approved and asset pack delivered."
+              },
+              "card-8": {
+                "id": "card-8",
+                "title": "Close onboarding sprint",
+                "details": "Document release notes and share internally."
+              },
+              "card-793a497780ac408db749352801826b3d": {
+                "id": "card-793a497780ac408db749352801826b3d",
+                "title": "Book venue",
+                "details": ""
+              }
+            }
+          }
+        },
+        {
+          "t": 1.192,
+          "type": "action",
+          "label": "ready"
+        },
+        {
+          "t": 1.192,
+          "type": "action",
+          "label": "Refresh"
+        },
+        {
+          "t": 1.233,
+          "type": "request",
+          "method": "GET",
+          "path": "/api/me",
+          "status": 200,
+          "ms": 23,
+          "requestBody": null,
+          "responseBody": {
+            "username": "user"
+          }
+        },
+        {
+          "t": 1.254,
+          "type": "request",
+          "method": "GET",
+          "path": "/api/board",
+          "status": 200,
+          "ms": 11,
+          "requestBody": null,
+          "responseBody": {
+            "columns": [
+              {
+                "id": "col-backlog",
+                "title": "Backlog",
+                "cardIds": [
+                  "card-1",
+                  "card-793a497780ac408db749352801826b3d"
+                ]
+              },
+              {
+                "id": "col-discovery",
+                "title": "Discovery",
+                "cardIds": [
+                  "card-3",
+                  "card-2"
+                ]
+              },
+              {
+                "id": "col-progress",
+                "title": "In Progress",
+                "cardIds": [
+                  "card-4",
+                  "card-5"
+                ]
+              },
+              {
+                "id": "col-review",
+                "title": "Review",
+                "cardIds": [
+                  "card-6"
+                ]
+              },
+              {
+                "id": "col-done",
+                "title": "Done",
+                "cardIds": [
+                  "card-7",
+                  "card-8"
+                ]
+              }
+            ],
+            "cards": {
+              "card-1": {
+                "id": "card-1",
+                "title": "Align roadmap themes",
+                "details": "Draft quarterly themes with impact statements and metrics."
+              },
+              "card-2": {
+                "id": "card-2",
+                "title": "Gather customer signals",
+                "details": "Review support tags, sales notes, and churn feedback."
+              },
+              "card-3": {
+                "id": "card-3",
+                "title": "Prototype analytics view",
+                "details": "Sketch initial dashboard layout and key drill-downs."
+              },
+              "card-4": {
+                "id": "card-4",
+                "title": "Refine status language",
+                "details": "Standardize column labels and tone across the board."
+              },
+              "card-5": {
+                "id": "card-5",
+                "title": "Design card layout",
+                "details": "Add hierarchy and spacing for scanning dense lists."
+              },
+              "card-6": {
+                "id": "card-6",
+                "title": "QA micro-interactions",
+                "details": "Verify hover, focus, and loading states."
+              },
+              "card-7": {
+                "id": "card-7",
+                "title": "Ship marketing page",
+                "details": "Final copy approved and asset pack delivered."
+              },
+              "card-8": {
+                "id": "card-8",
+                "title": "Close onboarding sprint",
+                "details": "Document release notes and share internally."
+              },
+              "card-793a497780ac408db749352801826b3d": {
+                "id": "card-793a497780ac408db749352801826b3d",
+                "title": "Book venue",
+                "details": ""
+              }
+            }
+          }
+        },
+        {
+          "t": 7.097,
+          "type": "action",
+          "label": "Click Log out"
+        },
+        {
+          "t": 7.101,
+          "type": "request",
+          "method": "POST",
+          "path": "/api/logout",
+          "status": 204,
+          "ms": 9,
+          "requestBody": null,
+          "responseBody": null,
+          "setCookie": "session=\"\"; expires=Sat, 12 Dec 2026 14:39:24 GMT; Max-Age=0; Path=/; SameSite=lax"
+        },
+        {
+          "t": 9.61,
+          "type": "action",
+          "label": "Refresh"
+        },
+        {
+          "t": 9.637,
+          "type": "request",
+          "method": "GET",
+          "path": "/api/me",
+          "status": 401,
+          "ms": 69,
+          "requestBody": null,
+          "responseBody": {
+            "detail": "Not logged in"
+          }
+        }
+      ]
+    }
+  }
+}
