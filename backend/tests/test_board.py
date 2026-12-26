@@ -125,6 +125,14 @@ def remove_card_title(board):
     del board["cards"]["card-1"]["title"]
 
 
+def blank_card_title(board):
+    board["cards"]["card-1"]["title"] = "  "
+
+
+def blank_column_title(board):
+    board["columns"][0]["title"] = ""
+
+
 def add_unknown_field(board):
     board["cards"]["card-1"]["color"] = "red"
 
@@ -147,6 +155,8 @@ def remove_cards(board):
         list_unknown_card,
         mismatch_card_id,
         remove_card_title,
+        blank_card_title,
+        blank_column_title,
         add_unknown_field,
         remove_cards,
     ],

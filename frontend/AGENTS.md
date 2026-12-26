@@ -37,7 +37,7 @@ Test ids are `column-<columnId>` and `card-<cardId>`, so card `card-1` is `card-
 
 ## Commands
 
-- `npm run dev` - dev server on port 3000
+- `npm run dev` - dev server on port 3000, for this machine only. It forwards `/api` to the backend on port 8000 (see `next.config.ts`), which must be started separately, as in `README.md`
 - `npm run build` - static export to `out/`
 - `npm run lint` - ESLint
 - `npm run test:unit` - Vitest; tests sit next to the source

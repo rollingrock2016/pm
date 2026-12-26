@@ -1,6 +1,6 @@
 # Code review
 
-Reviewed on 2026-12-20, at commit `b8e7d43` plus the uncommitted files in the working tree. Checked again on 2026-12-26, at commit `bad2cd9`: A1 and A2 were fixed and A9 had changed. A3 to A6 have been fixed since. Everything else is still open.
+Reviewed on 2026-12-20, at commit `b8e7d43` plus the uncommitted files in the working tree. Checked again on 2026-12-26, at commit `bad2cd9`: A1 and A2 were fixed and A9 had changed. A3 to A8 have been fixed since. Everything else is still open.
 
 ## Summary
 
@@ -8,7 +8,7 @@ The code is in good shape: small, clearly divided, well tested, and close to its
 
 No critical problems were found. The two high-priority bugs, a wrong drop position (A1) and an edit form that undid the AI's changes (A2), are fixed and have tests.
 
-Failed saves that were not reported (A3), and AI failures that left no trace in the logs (A6), are fixed too, as is dragging by touch and keyboard (A4, A5). Next come blank titles from the AI (A7), and the development server (A8).
+Failed saves that were not reported (A3), and AI failures that left no trace in the logs (A6), are fixed too, as is dragging by touch and keyboard (A4, A5), blank titles from the AI (A7), and the development server (A8). Of the medium-priority actions, only the duplicated and generated files (A9) are left.
 
 Every automated check passes, so the tests do not cover any of the open problems.
 
@@ -24,8 +24,8 @@ Effort: S is a few lines, M is a larger change with tests.
 | A4 | Medium | Make drag and drop work on touch screens. **Fixed** | S |
 | A5 | Medium | Make drag and drop work from the keyboard. **Fixed** | S |
 | A6 | Medium | Report missing AI settings clearly, and log AI failures. **Fixed** | S |
-| A7 | Medium | Reject blank titles from the AI | S |
-| A8 | Medium | Fix or remove `npm run dev`, which cannot reach the API | S |
+| A7 | Medium | Reject blank titles from the AI. **Fixed** | S |
+| A8 | Medium | Fix or remove `npm run dev`, which cannot reach the API. **Fixed** | S |
 | A9 | Medium | Remove the duplicated skills and generated media from the repository | S |
 | A10 | Low | Make the chat's read and save of the board one transaction | S |
 | A11 | Low | Make the start and stop scripts more reliable | S |
@@ -120,7 +120,9 @@ A failed save normally shows a message. In three cases, all reproduced, the chan
 
 ### A7. The AI can save blank titles
 
-**Where:** [chat.py:38-49](../backend/app/chat.py#L38-L49), [board.py:12-25](../backend/app/board.py#L12-L25)
+**Status:** fixed as suggested, with a `Title` type in `board.py`. The saved board had no blank titles. New tests: two for boards, and four for AI operations. The live tests pass with the new schema.
+
+**Where:** [chat.py](../backend/app/chat.py), [board.py](../backend/app/board.py)
 
 **Problem:** The website requires a card title, but the server does not. Operations with the titles `""` and `"   "` were both accepted and saved. The API also accepts a blank column title.
 
@@ -128,7 +130,9 @@ A failed save normally shows a message. In three cases, all reproduced, the chan
 
 ### A8. The documented dev server does not work
 
-**Where:** [frontend/README.md](../frontend/README.md), [frontend/AGENTS.md:40](../frontend/AGENTS.md#L40), [next.config.ts](../frontend/next.config.ts)
+**Status:** fixed. In development only, `next.config.ts` forwards `/api` to port 8000, and allows for slow AI replies. The server now accepts connections from this machine only, as it can reach the API. Checked by hand in a browser: login, a save, and a 35-second AI reply. There is no automated test.
+
+**Where:** [frontend/README.md](../frontend/README.md), [next.config.ts](../frontend/next.config.ts)
 
 **Problem:** `npm run dev` serves the website on port 3000, but nothing forwards `/api` to the backend. `/api/me` returns 404, so the page can only show "Could not reach the server". Trying a change means rebuilding the site or image.
 
@@ -223,11 +227,11 @@ Results are from 2026-12-26.
 
 | Check | Result |
 | --- | --- |
-| Server tests | 93 of 93 passed |
+| Server tests | 99 of 99 passed |
 | Website unit tests | 76 of 76 passed, covering 93% of lines |
 | Browser tests | 34 of 34 passed, in the container |
 | ESLint and type check, `frontend` and `remotion` | Clean |
-| Live AI tests | 6 of 6 passed, after the A6 fix |
+| Live AI tests | 6 of 6 passed, after the A7 fix |
 
 In the first review, all the app's source, tests, scripts, and configuration were read. Problems described as confirmed or reproduced were triggered then, against a separate server with a temporary database and a fake AI. A11 comes from reading the scripts, not from running them. The second check read the code behind each open action and found it unchanged, but did not reproduce the problems again.
 

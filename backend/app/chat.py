@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app import ai, db
 from app.auth import CurrentUser
-from app.board import COLUMN_IDS, Board, Card
+from app.board import COLUMN_IDS, Board, Card, Title
 
 logger = logging.getLogger(__name__)
 
@@ -38,14 +38,14 @@ class Strict(BaseModel):
 class CreateCard(Strict):
     type: Literal["create_card"]
     column_id: ColumnId
-    title: str
+    title: Title
     details: str
 
 
 class EditCard(Strict):
     type: Literal["edit_card"]
     card_id: str
-    title: str | None
+    title: Title | None
     details: str | None
 
 

@@ -225,6 +225,7 @@ A board has `columns` (each with an id, a title, and an ordered list of card ids
 
 - It has the same five column ids, in the same order. Titles can change.
 - Every card is in exactly one column, and is stored under its own id.
+- No card or column title is blank. This applies to the AI's changes too.
 
 Two things are never stored in the database:
 
@@ -349,6 +350,10 @@ You need Docker and the `.env` file above.
 Open http://localhost:8000 and log in with `user` and `password`.
 
 Boards survive stopping and starting. To go back to the demo board, stop the app and run `docker volume rm pm-data`. This deletes the saved board for good.
+
+### Developing without Docker
+
+To see changes to the website as you save them, run the API and the website's development server side by side. [frontend/README.md](../frontend/README.md) has the commands. The development server forwards `/api` to the API, so the browser sees one site, as in the container. It uses its own database, `data/pm.db`, and like the container, only this machine can reach it.
 
 ### Tests
 

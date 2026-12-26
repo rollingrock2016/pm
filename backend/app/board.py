@@ -1,19 +1,22 @@
-from typing import Self
+from typing import Annotated, Self
 
 from fastapi import APIRouter
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
 
 from app import db
 from app.auth import CurrentUser
 
 COLUMN_IDS = ["col-backlog", "col-discovery", "col-progress", "col-review", "col-done"]
 
+# Not blank. Spaces around it are removed, as the website does.
+Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
 
 class Card(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     id: str
-    title: str
+    title: Title
     details: str
 
 
@@ -21,7 +24,7 @@ class Column(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     id: str
-    title: str
+    title: Title
     cardIds: list[str]
 
 
