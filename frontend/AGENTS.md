@@ -1,6 +1,6 @@
 # Frontend
 
-A Next.js 16 (App Router) / React 19 / TypeScript / Tailwind 4 Kanban demo. It is built as a static export (`out/`), which the backend serves. Login, the board, and AI chat use the backend API. See `docs/PLAN.md` for how it will be connected to the backend.
+A Next.js 16 (App Router) / React 19 / TypeScript / Tailwind 4 Kanban app. It is built as a static export (`out/`), which the backend serves. Login, the board, and AI chat use the backend API.
 
 ## Layout
 

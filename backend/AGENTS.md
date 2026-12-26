@@ -2,7 +2,7 @@
 
 A FastAPI app managed with uv (Python 3.14). It serves the API under `/api` and the frontend's static export (`frontend/out`) at `/`.
 
-- `app/main.py` - the app and its routes. The static mount must stay last, as it matches every path.
+- `app/main.py` - the app and its routes. It only answers to `localhost` and `127.0.0.1`, so tests need `base_url="http://localhost"`. The static mount must stay last, as it matches every path.
 - `app/auth.py` - login, logout, and sessions (in memory). Give a route a `CurrentUser` parameter to require login.
 - `app/board.py` - the board models, validation rules, and routes. Use its `Title` type for any title, as it rejects blank ones.
 - `app/chat.py` - the chat route: the AI's instructions, reply format, and board operations.

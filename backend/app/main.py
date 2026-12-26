@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app import auth, board, chat, db
@@ -16,6 +17,9 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Project Management MVP", lifespan=lifespan)
+# Otherwise a malicious website could point its own domain at this machine, and use
+# the app through the browser of anyone running it.
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 app.include_router(auth.router)
 app.include_router(board.router)
 app.include_router(chat.router)

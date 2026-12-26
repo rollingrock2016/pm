@@ -14,7 +14,7 @@ def temporary_state(tmp_path, monkeypatch):
 @pytest.fixture
 def client():
     # Entering the client runs the app's startup, which creates the database.
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://localhost") as client:
         yield client
 
 

@@ -1,6 +1,6 @@
 # Code review
 
-Reviewed on 2026-12-20, at commit `b8e7d43` plus the uncommitted files in the working tree. Checked again on 2026-12-26, at commit `bad2cd9`: A1 and A2 were fixed and A9 had changed. A3 to A9 have been fixed since. Everything else is still open.
+Reviewed on 2026-12-20, at commit `b8e7d43` plus the uncommitted files in the working tree. Checked again on 2026-12-26, at commit `bad2cd9`: A1 and A2 were fixed and A9 had changed. A3 to A9, A11, A13, and the host check in A16 have been fixed since. Everything else is still open.
 
 ## Summary
 
@@ -8,7 +8,7 @@ The code is in good shape: small, clearly divided, well tested, and close to its
 
 No critical problems were found. The two high-priority bugs, a wrong drop position (A1) and an edit form that undid the AI's changes (A2), are fixed and have tests.
 
-Failed saves that were not reported (A3), and AI failures that left no trace in the logs (A6), are fixed too, as are dragging by touch and keyboard (A4, A5), blank titles from the AI (A7), the development server (A8), and the duplicated files (A9). Only the low-priority actions, and those for wider use, are left.
+Failed saves that were not reported (A3), and AI failures that left no trace in the logs (A6), are fixed too, as are dragging by touch and keyboard (A4, A5), blank titles from the AI (A7), the development server (A8), and the duplicated files (A9). One medium-priority action, found later, is open: the AI sometimes says it moved a card when it did not (A17). The rest are low priority, or for wider use.
 
 Every automated check passes, so the tests do not cover any of the open problems.
 
@@ -28,11 +28,12 @@ Effort: S is a few lines, M is a larger change with tests.
 | A8 | Medium | Fix or remove `npm run dev`, which cannot reach the API. **Fixed** | S |
 | A9 | Medium | Remove the duplicated skills from the repository. **Fixed** | S |
 | A10 | Low | Make the chat's read and save of the board one transaction | S |
-| A11 | Low | Make the start and stop scripts more reliable | S |
+| A11 | Low | Make the start and stop scripts more reliable. **Fixed** | S |
 | A12 | Low | Update dependencies | S |
-| A13 | Low | Correct outdated documentation | S |
+| A13 | Low | Correct outdated documentation. **Fixed** | S |
 | A14 | Low | Add the missing tests, and run them in CI | M |
 | A15 | Low | Small cleanups | S |
+| A17 | Medium | Handle AI moves that name the wrong column | S |
 | A16 | Before wider use | Harden login and the server | M |
 
 ## High priority
@@ -147,6 +148,18 @@ A failed save normally shows a message. In three cases, all reproduced, the chan
 - **Tutorial:** the script and scenes now name the current model and test counts. The narration of `data-and-ai` changed, so run `npm run voice data-and-ai`, and render the video again.
 - **Documentation:** ARCHITECTURE.md now covers `remotion/`.
 
+### A17. The AI sometimes says it moved a card, but did not
+
+**Where:** `test_move_using_the_history` in [test_ai_live.py](../backend/tests/test_ai_live.py), and `apply` in [chat.py](../backend/app/chat.py)
+
+Found on 2026-12-26, when that live test failed.
+
+**Problem:** Asked to move a card from Done to Review, the model replied that it had, but its operation named `col-done`, where the card already was. The server accepted this, so the user was told of a move that did not happen.
+
+**Evidence:** The test was repeated 12 times, and this happened twice: once in six on `main`, and once in six with the changes made that day. So those changes are not the cause.
+
+**Fix:** Reject a move to the card's own column, so the user sees an error and can try again. A clearer prompt or a different model may make it rarer. Measure each over many runs, as one pass proves little.
+
 ## Low priority
 
 ### A10. The chat can overwrite a save made at the same moment
@@ -157,11 +170,7 @@ The board is loaded and saved over two connections. A save from another tab in b
 
 ### A11. Start and stop scripts
 
-**Where:** [scripts/](../scripts)
-
-- "Running at" is printed as soon as the container is created, even if the app then crashes. Wait for `/api/health`, as the browser tests do.
-- The old container is removed before the new one starts, so a missing `.env` leaves no app at all. Check for `.env` first.
-- The stop scripts fail if the app is not running. `docker rm -f pm` would replace both commands, though it skips the graceful shutdown.
+**Status:** fixed. The start scripts check for `.env` before doing anything, and wait for `/api/health`. If the app does not answer, they show its log and fail. The stop scripts succeed when there is nothing to stop, and still shut the app down gracefully. All four were tried on Windows with a copy of the app: without `.env`, normally, with a crash, and stopping twice. They have not been tried on a Mac or Linux.
 
 ### A12. Dependencies
 
@@ -172,11 +181,7 @@ The board is loaded and saved over two connections. A save from another tab in b
 
 ### A13. Documentation
 
-- [AGENTS.md](../AGENTS.md) names `openai/gpt-oss-120b`, and the override in [CLAUDE.md](../CLAUDE.md) names `meta/muse-ember-1.1:free`, which was withdrawn. The app uses `nvidia/nemotron-3.5-super-vl:free`. In AGENTS.md, say that the model comes from `OPENROUTER_MODEL` in `.env`, and drop the override.
-- Its "Starting Point" section still calls the frontend a frontend-only demo.
-- [frontend/AGENTS.md:3](../frontend/AGENTS.md#L3) also says "demo", and refers to how it "will be connected to the backend".
-- There is no README in the project root, and no `.env.example`. A short README with the start command, and a three-line example file, would cover both.
-- The test counts in ARCHITECTURE.md are from the end of Part 10. There are now 76 website unit tests and 34 browser tests.
+**Status:** fixed. AGENTS.md no longer names an unused model or calls the app a demo, and the override in CLAUDE.md is gone. There is a README and an `.env.example` in the project root.
 
 ### A14. Tests and CI
 
@@ -204,7 +209,7 @@ These are acceptable now, because the app is limited to this computer and has on
 - Set the `Secure` flag on the cookie, and serve over HTTPS.
 - Limit the size of boards, messages, and chat history. A 20 MB card was accepted, and would be sent to the AI with every message.
 - Run the container as a non-root user.
-- Check the `Host` header. The server answers to any host name, so a malicious website could use DNS rebinding to reach it and log in with the known password. `TrustedHostMiddleware` is a one-line fix, and worth adding now.
+- Check the `Host` header. **Fixed:** the server only answers to `localhost` and `127.0.0.1`, so a malicious website cannot use DNS rebinding to reach it. Any other address must be added in `main.py`. The development server on port 3000 does not have this check.
 
 ## What works well
 
@@ -221,11 +226,11 @@ Results are from 2026-12-26.
 
 | Check | Result |
 | --- | --- |
-| Server tests | 99 of 99 passed |
+| Server tests | 103 of 103 passed |
 | Website unit tests | 76 of 76 passed, covering 93% of lines |
 | Browser tests | 34 of 34 passed, in the container |
 | ESLint and type check, `frontend` and `remotion` | Clean |
-| Live AI tests | 6 of 6 passed, after the A7 fix |
+| Live AI tests | 5 of 6 passed. The other fails now and then (A17) |
 
 In the first review, all the app's source, tests, scripts, and configuration were read. Problems described as confirmed or reproduced were triggered then, against a separate server with a temporary database and a fake AI. A11 comes from reading the scripts, not from running them. The second check read the code behind each open action and found it unchanged, but did not reproduce the problems again.
 

@@ -262,6 +262,7 @@ Two things are never stored in the database:
 | --- | --- | --- |
 | One container, with the backend serving a static website | Simple to run, with no Node server and no cross-site setup | The website cannot use Next.js server features |
 | Port 8000 open to this machine only | The login is hardcoded, so it should not be on a network | Other devices cannot use it |
+| The server answers only to `localhost` and `127.0.0.1` | Otherwise a malicious website could point its own address at this machine, and log in with the known password | Any other address must be added in `main.py` |
 | `.env` passed in when the container starts | The API key is never stored in the image | `.env` must exist to start the app |
 | Same folder layout in the container as in the repository | One set of paths works in both | None |
 | Newest libraries, except TypeScript 6.0 and ESLint 9 | The Next.js lint tools do not support newer versions of those two yet | Revisit when they do |
@@ -329,7 +330,7 @@ Two things are never stored in the database:
 
 ## Settings
 
-Settings are in a file named `.env` in the project root. It holds a secret key, so Git ignores it and it must never be shared.
+Settings are in a file named `.env` in the project root. Copy [.env.example](../.env.example) to create it. It holds a secret key, so Git ignores it and it must never be shared.
 
 | Name | Job | Needed |
 | --- | --- | --- |
@@ -365,14 +366,14 @@ To see changes to the website as you save them, run the API and the website's de
 
 ### Tests
 
-There are several kinds, as each finds different problems. The results are from the end of Part 10.
+There are several kinds, as each finds different problems. The results are from 2026-12-26.
 
 | Kind | What it checks | Tool | Result |
 | --- | --- | --- | --- |
-| Website unit tests | Components and logic, with a pretend server | Vitest | 57 of 57 passed, covering 96% of lines |
-| Server tests | Routes, rules, and the database, with a pretend AI | pytest | 87 of 87 passed |
-| End-to-end tests | The whole app in a real browser, with pretend AI replies | Playwright | 21 of 21 passed |
-| Live AI tests | The real AI | pytest | 6 of 6 passed |
+| Website unit tests | Components and logic, with a pretend server | Vitest | 76 of 76 passed, covering 93% of lines |
+| Server tests | Routes, rules, and the database, with a pretend AI | pytest | 103 of 103 passed |
+| End-to-end tests | The whole app in a real browser, with pretend AI replies | Playwright | 34 of 34 passed |
+| Live AI tests | The real AI | pytest | 5 of 6 passed. The move test fails now and then: see [Known limits](#known-limits) |
 
 Besides Docker, the tests need Node.js and uv.
 
@@ -416,7 +417,7 @@ The project began as a website-only demo board that saved nothing. It became a f
 
 ## Known limits
 
-- **Wrong claims:** the AI can say it did something without listing the operation, and the backend cannot detect this. It was not seen in the live tests of the current model.
+- **Wrong claims:** the AI can say it did something without listing the right operation, and the backend does not detect this. In repeated live tests, about one move in six named the card's own column, so the card stayed where it was. See A17 in [code_review.md](code_review.md).
 - **Dropped connections:** if the connection drops after the AI's changes are saved but before the reply arrives, the website still shows the old board. Saving another change before refreshing would overwrite the AI's.
 - **Open edits:** if the AI changes or moves a card while its edit form is open, the form closes and its unsaved text is lost. This stops a save from undoing the AI's change.
 - **Instructions in cards:** card text is sent to the AI, so a card could contain instructions that influence it. The operation limits cap the damage.

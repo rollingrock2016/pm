@@ -75,7 +75,9 @@ def test_changes_survive_a_restart(logged_in, board):
     rename_column(board)
     logged_in.put("/api/board", json=board)
 
-    with TestClient(app, cookies=logged_in.cookies) as restarted:
+    with TestClient(
+        app, base_url="http://localhost", cookies=logged_in.cookies
+    ) as restarted:
         assert restarted.get("/api/board").json() == board
 
 
@@ -182,7 +184,9 @@ def test_login_is_required(client):
 def test_users_cannot_reach_each_others_boards(logged_in, board):
     db.create_user("second", db.read_board("user"))
     auth.sessions["second-token"] = "second"
-    second = TestClient(app, cookies={"session": "second-token"})
+    second = TestClient(
+        app, base_url="http://localhost", cookies={"session": "second-token"}
+    )
 
     changed = second.get("/api/board").json()
     rename_column(changed)
