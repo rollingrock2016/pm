@@ -7,7 +7,7 @@ A FastAPI app managed with uv (Python 3.14). It serves the API under `/api` and 
 - `app/board.py` - the board models, validation rules, and routes.
 - `app/chat.py` - the chat route: the AI's instructions, reply format, and board operations.
 - `app/db.py` - all SQL. See `docs/DATABASE.md`. Run outside Docker, the database is `data/pm.db` in the project root.
-- `app/ai.py` - the OpenRouter client. `OPENROUTER_PROVIDER` optionally limits it to one host of the model. Failures raise `AIError`, whose message is safe to show to the user.
+- `app/ai.py` - the OpenRouter client. `OPENROUTER_PROVIDER` optionally limits it to one host of the model. Failures, including missing settings, raise `AIError`. Its message is safe to show to the user; its `detail` is for the log, where the chat route writes it. Never put the API key in either.
 - `app/demo_board.json` - the board a new database starts with.
 - `tests/` - pytest tests, each with its own temporary database.
 

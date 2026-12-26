@@ -210,7 +210,7 @@ The server makes the change, then sends the website the reply and the new board.
 3. The AI returns a reply and a list of operations: `create_card`, `edit_card`, or `move_card`. The list is empty if nothing should change.
 4. The backend loads the board again and applies the operations. If any is invalid, it applies none of them and returns an error.
 5. The backend saves the board, then returns the reply and the new board.
-6. The website shows both and unlocks the board. If the call failed, it shows an error and puts the message back in the box.
+6. The website shows both and unlocks the board. If the call failed, it shows an error and puts the message back in the box, and the backend logs the cause.
 
 ## Data model
 
@@ -294,6 +294,7 @@ Two things are never stored in the database:
 | Board locked while the AI replies | The website saves whole boards, so an edit made meanwhile could overwrite the AI's changes | A slow reply means a wait, of up to two minutes |
 | Chat history kept in the browser only | No extra storage | A refresh clears it |
 | Failed messages go back in the box, and out of the history | Easy to retry, and the AI never sees half an exchange | None |
+| AI failures logged with their cause, but never the API key | A wrong key, a withdrawn model, and an outage look alike to the user, but need different fixes | The log can include text from the AI's reply |
 | Structured Outputs with a strict schema | The reply can be read reliably | Fewer models to choose from |
 | Model `nvidia/nemotron-3.5-super-vl:free` | Free, supports strict schemas, and passed 18 of 18 live tests. It replaced `meta/muse-ember-1.1:free` when that stopped being free. The free GLM 5.3 and Intellect 4 were rate-limited | Free models can be busy, or be withdrawn |
 | `OPENROUTER_PROVIDER` kept, but unset | The model has one host, NVIDIA. The setting was added when the earlier model was unreliable on Google's hosting | None |
@@ -328,7 +329,7 @@ OPENROUTER_API_KEY=your-key-here
 OPENROUTER_MODEL=nvidia/nemotron-3.5-super-vl:free
 ```
 
-After changing it, run the start script again.
+After changing it, run the start script again. If the AI chat fails, `docker logs pm` shows why.
 
 ## Running and testing
 

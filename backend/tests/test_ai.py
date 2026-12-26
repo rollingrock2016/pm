@@ -60,22 +60,47 @@ def test_can_be_limited_to_one_provider(openrouter, monkeypatch):
 
 
 @pytest.mark.parametrize(
-    ("result", "message"),
+    ("result", "message", "detail"),
     [
-        (httpx2.Response(429), "busy"),
-        (httpx2.Response(401), "returned an error"),
-        (httpx2.Response(500), "returned an error"),
-        (httpx2.ReadTimeout("slow"), "too long"),
-        (httpx2.ConnectError("offline"), "Could not reach"),
-        (httpx2.Response(200, json={"error": {"code": 502}}), "unexpected"),
-        (httpx2.Response(200, json={"choices": []}), "unexpected"),
-        (httpx2.Response(200, text="not json"), "unexpected"),
-        (success(None), "empty"),
-        (success(""), "empty"),
+        (httpx2.Response(429, text="limited"), "busy", "429 limited"),
+        (httpx2.Response(401, text="bad key"), "returned an error", "401 bad key"),
+        (httpx2.Response(500), "returned an error", "500"),
+        (httpx2.ReadTimeout("slow"), "too long", "ReadTimeout"),
+        (httpx2.ConnectError("offline"), "Could not reach", "ConnectError"),
+        # The real error for a key with a stray space contains the key.
+        (
+            httpx2.LocalProtocolError("Illegal header value b'Bearer test-key '"),
+            "Could not reach",
+            "LocalProtocolError",
+        ),
+        (
+            UnicodeEncodeError("ascii", "Bearer test-key\u201d", 15, 16, "bad"),
+            "Could not reach",
+            "UnicodeEncodeError",
+        ),
+        (httpx2.Response(200, json={"error": {"code": 502}}), "unexpected", "502"),
+        (httpx2.Response(200, json={"choices": []}), "unexpected", "choices"),
+        (httpx2.Response(200, text="not json"), "unexpected", "not json"),
+        (success(None), "empty", "null"),
+        (success(""), "empty", "content"),
     ],
 )
-def test_failures_raise_a_readable_error(openrouter, result, message):
+def test_failures_raise_a_readable_error(openrouter, result, message, detail):
     openrouter.result = result
     with pytest.raises(ai.AIError, match=message) as error:
         ai.complete(MESSAGES)
-    assert "test-key" not in str(error.value)
+    assert detail in error.value.detail
+    assert "test-key" not in str(error.value) + error.value.detail
+
+
+@pytest.mark.parametrize("name", ["OPENROUTER_API_KEY", "OPENROUTER_MODEL"])
+@pytest.mark.parametrize("value", [None, ""])
+def test_missing_settings(openrouter, monkeypatch, name, value):
+    if value is None:
+        monkeypatch.delenv(name)
+    else:
+        monkeypatch.setenv(name, value)
+    with pytest.raises(ai.AIError, match="not set up") as error:
+        ai.complete(MESSAGES)
+    assert name in error.value.detail
+    assert openrouter.request is None

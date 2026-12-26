@@ -1,3 +1,4 @@
+import logging
 import uuid
 from typing import Literal
 
@@ -7,6 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from app import ai, db
 from app.auth import CurrentUser
 from app.board import COLUMN_IDS, Board, Card
+
+logger = logging.getLogger(__name__)
 
 PROMPT = """\
 You are a helpful assistant in a Kanban board app. Answer the user's questions \
@@ -95,7 +98,9 @@ def ask_ai(board: Board, request: ChatRequest) -> AIReply:
     try:
         return AIReply.model_validate_json(ai.complete(messages, RESPONSE_FORMAT))
     except ValidationError as error:
-        raise ai.AIError("The AI gave an invalid reply. Please try again.") from error
+        raise ai.AIError(
+            "The AI gave an invalid reply. Please try again.", str(error)
+        ) from error
 
 
 def apply(operation: Operation, board: Board) -> None:
@@ -109,7 +114,8 @@ def apply(operation: Operation, board: Board) -> None:
         if card_id not in board.cards:
             raise ai.AIError(
                 "The AI tried to change a card that doesn't exist, so nothing was"
-                " changed. Please try again."
+                " changed. Please try again.",
+                card_id,
             )
 
     if isinstance(operation, EditCard):
@@ -146,6 +152,8 @@ def chat(request: ChatRequest, username: CurrentUser) -> ChatResponse:
         for operation in answer.operations:
             apply(operation, board)
     except ai.AIError as error:
+        # %r keeps the detail on one line.
+        logger.warning("AI chat failed: %s %r", error, error.detail[:1000])
         raise HTTPException(502, str(error)) from error
 
     # Saved only once every operation has worked.

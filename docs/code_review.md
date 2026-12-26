@@ -1,6 +1,6 @@
 # Code review
 
-Reviewed on 2026-12-20, at commit `b8e7d43` plus the uncommitted files in the working tree. Checked again on 2026-12-26, at commit `bad2cd9`: A1 and A2 were fixed and A9 had changed. A3 has been fixed since. Everything else is still open.
+Reviewed on 2026-12-20, at commit `b8e7d43` plus the uncommitted files in the working tree. Checked again on 2026-12-26, at commit `bad2cd9`: A1 and A2 were fixed and A9 had changed. A3 and A6 have been fixed since. Everything else is still open.
 
 ## Summary
 
@@ -8,7 +8,7 @@ The code is in good shape: small, clearly divided, well tested, and close to its
 
 No critical problems were found. The two high-priority bugs, a wrong drop position (A1) and an edit form that undid the AI's changes (A2), are fixed and have tests.
 
-Failed saves that were not reported (A3) are fixed too. Next come dragging that does not work by touch or keyboard (A4, A5), and AI failures that leave no trace in the logs (A6).
+Failed saves that were not reported (A3), and AI failures that left no trace in the logs (A6), are fixed too. Next comes dragging that does not work by touch or keyboard (A4, A5).
 
 Every automated check passes, so the tests do not cover any of the open problems.
 
@@ -23,7 +23,7 @@ Effort: S is a few lines, M is a larger change with tests.
 | A3 | Medium | Always tell the user when a change was not saved. **Fixed** | M |
 | A4 | Medium | Make drag and drop work on touch screens | S |
 | A5 | Medium | Make drag and drop work from the keyboard | S |
-| A6 | Medium | Report missing AI settings clearly, and log AI failures | S |
+| A6 | Medium | Report missing AI settings clearly, and log AI failures. **Fixed** | S |
 | A7 | Medium | Reject blank titles from the AI | S |
 | A8 | Medium | Fix or remove `npm run dev`, which cannot reach the API | S |
 | A9 | Medium | Remove the duplicated skills and generated media from the repository | S |
@@ -105,7 +105,9 @@ A failed save normally shows a message. In three cases, all reproduced, the chan
 
 ### A6. AI failures are hard to diagnose
 
-**Where:** [ai.py:15-46](../backend/app/ai.py#L15-L46), [chat.py:148-149](../backend/app/chat.py#L148-L149)
+**Status:** fixed. Missing settings give the message "The AI is not set up". `chat` logs each failure once, with OpenRouter's status and reply. For connection errors only the type is logged, as the text can contain the key. Checked on a running server with a wrong key, a missing model, and malformed keys.
+
+**Where:** [ai.py](../backend/app/ai.py), [chat.py](../backend/app/chat.py)
 
 - **Missing settings give misleading errors.** Without `OPENROUTER_MODEL`, the server returns a bare 500. Without `OPENROUTER_API_KEY`, the user sees "The AI service returned an unexpected reply", because the `KeyError` is caught along with errors from the reply.
 - **Nothing is logged.** The status code and body from OpenRouter are discarded, so a wrong key, a retired model, and an outage look the same. This has already happened once: the previous free model was withdrawn, and the user saw only "The AI service returned an error".
@@ -114,7 +116,7 @@ A failed save normally shows a message. In three cases, all reproduced, the chan
 
 ### A7. The AI can save blank titles
 
-**Where:** [chat.py:35-46](../backend/app/chat.py#L35-L46), [board.py:12-25](../backend/app/board.py#L12-L25)
+**Where:** [chat.py:38-49](../backend/app/chat.py#L38-L49), [board.py:12-25](../backend/app/board.py#L12-L25)
 
 **Problem:** The website requires a card title, but the server does not. Operations with the titles `""` and `"   "` were both accepted and saved. The API also accepts a blank column title.
 
@@ -147,7 +149,7 @@ No OpenRouter key was found in the tracked files.
 
 ### A10. The chat can overwrite a save made at the same moment
 
-**Where:** [chat.py:145-152](../backend/app/chat.py#L145-L152)
+**Where:** [chat.py:151-160](../backend/app/chat.py#L151-L160)
 
 The board is loaded and saved over two connections. A save from another tab in between is lost, which was confirmed by forcing one there. The gap is only milliseconds, so this is unlikely. Do both in one `BEGIN IMMEDIATE` transaction. The wider "last save wins" limit between tabs is documented and reasonable for the MVP.
 
@@ -177,7 +179,7 @@ The board is loaded and saved over two connections. A save from another tab in b
 ### A14. Tests and CI
 
 - No unit test covers dragging: `handleDragEnd` is the main uncovered code in `KanbanBoard.tsx`. Browser tests now check the final position after a move between columns, but not reordering within a column.
-- No tests cover touch, keyboard dragging, or missing AI settings.
+- No tests cover touch or keyboard dragging.
 - There is no CI. A single GitHub Actions workflow could run lint, the type check, and the three offline test suites.
 - Python has no linter. Ruff would match ESLint on the website.
 
@@ -218,7 +220,7 @@ Results are from 2026-12-26.
 
 | Check | Result |
 | --- | --- |
-| Server tests | 87 of 87 passed |
+| Server tests | 93 of 93 passed |
 | Website unit tests | 63 of 63 passed, covering 95% of lines |
 | Browser tests | 26 of 26 passed, against a local server, as Docker was not running |
 | ESLint and type check, `frontend` and `remotion` | Clean |

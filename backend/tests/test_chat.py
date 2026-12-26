@@ -199,11 +199,14 @@ def test_malformed_replies(logged_in, fake_ai, raw):
     assert saved_board() == before
 
 
-def test_failed_call(logged_in, fake_ai):
-    fake_ai.error = ai.AIError("The AI is busy.")
+def test_failed_call(logged_in, fake_ai, caplog):
+    fake_ai.error = ai.AIError("The AI is busy.", "429 limited\nto 20 a minute")
     response = send(logged_in)
     assert response.status_code == 502
     assert response.json() == {"detail": "The AI is busy."}
+    assert caplog.messages == [
+        r"AI chat failed: The AI is busy. '429 limited\nto 20 a minute'"
+    ]
 
 
 def test_login_is_required(client, fake_ai):
