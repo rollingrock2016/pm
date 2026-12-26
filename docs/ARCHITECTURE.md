@@ -41,6 +41,7 @@ Browser  <-->  FastAPI  <-->  SQLite file (Docker volume pm-data)
 | Website | `frontend/` | Next.js, built into static files. Shows the login form, board, and AI chat |
 | API | `backend/app/` | Login, saving boards, and calling the AI |
 | Scripts | `scripts/` | Start and stop the container |
+| Tutorial video | `remotion/` | Explains how the app works. Separate from the app, and not in its container |
 
 ## Technology and tools
 
@@ -311,6 +312,13 @@ Two things are never stored in the database:
 | --- | --- | --- |
 | Chat is a sidebar on large screens, and covers the bottom half of small ones | The board stays usable while chatting | The columns may need to be scrolled sideways |
 | Card buttons sit below the text | Beside it, narrow cards split words in the middle | Cards are slightly taller |
+
+**Repository**
+
+| Decision | Why | Trade-off |
+| --- | --- | --- |
+| Agent skills listed in `skills-lock.json`, not stored in Git | They were 510 third-party files, each stored twice. The lock pins the exact version | A new copy of the project must restore them, as [remotion/README.md](../remotion/README.md) explains |
+| The video's recordings and audio stored in Git | The video can be rendered without Docker, the AI, or the voice service | They take 23 MB |
 
 **Testing**
 

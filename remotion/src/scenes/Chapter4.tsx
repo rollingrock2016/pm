@@ -128,9 +128,9 @@ export const Permissions: React.FC = () => (
 );
 
 const TESTS = [
-  { name: "Vitest", at: 3.3, count: 57, note: "Components, 96% line coverage", color: C.blue },
-  { name: "pytest", at: 4.7, count: 87, note: "Routes, rules, database, with a fake AI", color: C.purpleLight },
-  { name: "Playwright", at: 6.8, count: 21, note: "The whole app, in a throwaway container", color: C.green },
+  { name: "Vitest", at: 3.3, count: 76, note: "Components, 93% line coverage", color: C.blue },
+  { name: "pytest", at: 4.7, count: 99, note: "Routes, rules, database, with a fake AI", color: C.purpleLight },
+  { name: "Playwright", at: 6.8, count: 34, note: "The whole app, in a throwaway container", color: C.green },
   { name: "Live AI", at: 11.4, count: 6, note: "The real model, run by hand", color: C.yellow },
 ];
 
@@ -147,7 +147,7 @@ const Bars: React.FC = () => {
               <div style={{ width: 240, fontSize: 38, fontWeight: 800 }}>{test.name}</div>
               <div
                 style={{
-                  width: (test.count / 87) * 820 * grow,
+                  width: (test.count / 99) * 820 * grow,
                   height: 64,
                   background: test.color,
                   borderRadius: 10,

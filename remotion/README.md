@@ -11,6 +11,8 @@ An explainer video of how Kanban Studio works, made with Remotion. The storyboar
 | `npm run lint` | ESLint and type check |
 | `npx remotion render Tutorial` | Render to `out/Tutorial.mp4` |
 
+The Remotion skills for AI agents are not in Git. To restore them, run `npx skills install --copy -a claude-code` in the project root.
+
 The capture runs the app in a throwaway container on port 8002, so the real board is never touched. It uses the real AI, and fails if the AI does not make the expected changes; run that clip again if so.
 
 After changing a narration, run `npm run voice <id>`. If the change moves a phrase that an animation is timed to, adjust that animation's time in `src/scenes/`.

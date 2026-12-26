@@ -100,10 +100,10 @@ JSON is then highlighted yellow, with thin lines connecting it to the other five
 
 ### Scene 1.6: Data and AI (20 s, illustrated)
 
-**Visual.** Left: a single file icon `pm.db` with "SQLite, built into Python" and two small tables. Right: an OpenRouter box fanning out to several model boxes, one highlighted: `meta/muse-ember-1.1:free`. A small `.env` tag shows `OPENROUTER_MODEL` and `OPENROUTER_PROVIDER=meta`, with the key value hidden.
+**Visual.** Left: a single file icon `pm.db` with "SQLite, built into Python" and two small tables. Right: an OpenRouter box fanning out to several model boxes, one highlighted: `nvidia/nemotron-3.5-super-vl:free`. A small `.env` tag shows `OPENROUTER_MODEL`, with the key value hidden.
 
 **Narration.**
-> Data lives in SQLite: a whole database in one file, with no separate server. For the AI, OpenRouter gives one API to many models. The model name comes from an environment variable, so it can be swapped without touching code. AGENTS.md originally named a different model; the free Meta model was chosen after testing, as you'll see.
+> Data lives in SQLite: a whole database in one file, with no separate server. For the AI, OpenRouter gives one API to many models. The model name comes from an environment variable, so it can be swapped without touching code. AGENTS.md first named a different model; a free one was chosen after testing.
 
 ### Scene 1.7: Developer tools (20 s, illustrated)
 
@@ -179,7 +179,7 @@ A side branch shows the failure path: save fails, an error banner appears, the b
 
 1. Browser: `POST /api/chat` with `{ message, history }`. The board panel greys out, labeled `inert`
 2. `chat.py > chat()`: loads the board, builds the messages: system prompt + board JSON, then history, then the new message
-3. `ai.py > complete()`: `POST https://openrouter.ai/api/v1/chat/completions`, with `response_format: json_schema (strict)` and `provider.only: ["meta"]`
+3. `ai.py > complete()`: `POST https://openrouter.ai/api/v1/chat/completions`, with `response_format: json_schema (strict)`
 4. The reply arrives as JSON and is parsed by `AIReply`: `reply` plus `operations[]`
 5. Three operation chips appear: `create_card`, `edit_card`, `move_card`. Two ghost chips, `delete_card` and `rename_column`, appear crossed out: "Not in the schema"
 6. The board is loaded again, and the operations are applied. If any fails, none are saved (502)
@@ -440,7 +440,7 @@ Under rule 4, an example from the project's history: "The AI said it moved cards
 
 ### Scene 4.5: How it's tested (20 s, illustrated)
 
-**Visual.** Four stacked bars, filling to their counts: Vitest 57 tests, 96% line coverage; pytest 87; Playwright 21, in a throwaway container on port 8001; live AI 6, run only on request.
+**Visual.** Four stacked bars, filling to their counts: Vitest 76 tests, 93% line coverage; pytest 99; Playwright 34, in a throwaway container on port 8001; live AI 6, run only on request.
 
 **Narration.**
 > Four kinds of tests, each catching different problems. Unit tests for components, server tests with a fake AI, browser tests against a throwaway container so they never touch real data, and a handful of live AI tests, run by hand.

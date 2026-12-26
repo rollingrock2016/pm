@@ -187,14 +187,14 @@ export const AiPath: React.FC = () => (
         nodes={[
           { id: "browser", label: "Browser", sub: "board locked", x: 0, y: 30, w: 290, h: 120, at: 0.4 },
           { id: "chat", label: "chat()", sub: "chat.py", x: 395, y: 30, w: 290, h: 120, color: C.purpleLight, at: 0.7 },
-          { id: "ai", label: "OpenRouter", sub: "muse-ember-1.1", x: 790, y: 30, w: 290, h: 120, color: C.green, at: 1 },
+          { id: "ai", label: "OpenRouter", sub: "nemotron-3.5", x: 790, y: 30, w: 290, h: 120, color: C.green, at: 1 },
           { id: "reply", label: "AIReply", sub: "Pydantic check", x: 790, y: 330, w: 290, h: 120, color: C.purpleLight, at: 1.3 },
           { id: "apply", label: "apply()", sub: "all or none", x: 395, y: 330, w: 290, h: 120, color: C.purpleLight, at: 1.6 },
           { id: "db", label: "SQLite", sub: "write_board()", x: 0, y: 330, w: 290, h: 120, color: C.yellow, at: 1.9 },
         ]}
         steps={[
           { from: "browser", to: "chat", at: 1.5, label: "POST /api/chat: { message, history }" },
-          { from: "chat", to: "ai", at: 7.7, label: "Prompt + board JSON + history. Strict JSON schema, Meta's hosting only" },
+          { from: "chat", to: "ai", at: 7.7, label: "Prompt + board JSON + history. Strict JSON schema" },
           { from: "ai", to: "reply", at: 12, back: true, label: "The reply must match: { reply, operations[] }" },
           { at: 18.6, tone: "muted", label: "Only create_card, edit_card and move_card exist" },
           { from: "reply", to: "apply", at: 27.8, label: "Board loaded again. One bad operation: nothing saved, 502" },

@@ -1,6 +1,6 @@
 # Code review
 
-Reviewed on 2026-12-20, at commit `b8e7d43` plus the uncommitted files in the working tree. Checked again on 2026-12-26, at commit `bad2cd9`: A1 and A2 were fixed and A9 had changed. A3 to A8 have been fixed since. Everything else is still open.
+Reviewed on 2026-12-20, at commit `b8e7d43` plus the uncommitted files in the working tree. Checked again on 2026-12-26, at commit `bad2cd9`: A1 and A2 were fixed and A9 had changed. A3 to A9 have been fixed since. Everything else is still open.
 
 ## Summary
 
@@ -8,7 +8,7 @@ The code is in good shape: small, clearly divided, well tested, and close to its
 
 No critical problems were found. The two high-priority bugs, a wrong drop position (A1) and an edit form that undid the AI's changes (A2), are fixed and have tests.
 
-Failed saves that were not reported (A3), and AI failures that left no trace in the logs (A6), are fixed too, as is dragging by touch and keyboard (A4, A5), blank titles from the AI (A7), and the development server (A8). Of the medium-priority actions, only the duplicated and generated files (A9) are left.
+Failed saves that were not reported (A3), and AI failures that left no trace in the logs (A6), are fixed too, as are dragging by touch and keyboard (A4, A5), blank titles from the AI (A7), the development server (A8), and the duplicated files (A9). Only the low-priority actions, and those for wider use, are left.
 
 Every automated check passes, so the tests do not cover any of the open problems.
 
@@ -26,7 +26,7 @@ Effort: S is a few lines, M is a larger change with tests.
 | A6 | Medium | Report missing AI settings clearly, and log AI failures. **Fixed** | S |
 | A7 | Medium | Reject blank titles from the AI. **Fixed** | S |
 | A8 | Medium | Fix or remove `npm run dev`, which cannot reach the API. **Fixed** | S |
-| A9 | Medium | Remove the duplicated skills and generated media from the repository | S |
+| A9 | Medium | Remove the duplicated skills from the repository. **Fixed** | S |
 | A10 | Low | Make the chat's read and save of the board one transaction | S |
 | A11 | Low | Make the start and stop scripts more reliable | S |
 | A12 | Low | Update dependencies | S |
@@ -140,18 +140,12 @@ A failed save normally shows a message. In three cases, all reproduced, the chan
 
 ### A9. The repository holds duplicated and generated files
 
-**Where:** `remotion/`, `.agents/`, `.claude/skills/`
+**Status:** fixed, except that the media stays.
 
-This action first asked what to commit from the untracked files. Commit `bad2cd9` has since committed and pushed them all.
-
-- **Duplicated skills:** `.agents/skills` and `.claude/skills` each hold the same 255 files, 510 in total. Much is also repeated within each: only 119 of the 255 are distinct. The links to `C:\Users` paths noted earlier are gone, as the files are now real copies.
-- **Large media:** `remotion/public` is 23 MB of video and audio that the capture scripts can regenerate. It is now in the Git history, so deleting it only stops it growing.
-- **Not part of the app:** nothing in AGENTS.md or ARCHITECTURE.md mentions `remotion/`.
-- **Outdated video:** the scenes and [TUTORIAL_SCRIPT.md](TUTORIAL_SCRIPT.md) still name the withdrawn model, `meta/muse-ember-1.1:free`, and give old test counts.
-
-No OpenRouter key was found in the tracked files.
-
-**Fix:** Stop tracking `.agents/` and `.claude/skills/`, ignore them, and restore them from `skills-lock.json`. Either accept the media as it is, or ignore `public/clips` and `public/voice` from now on. Rewriting the pushed history to remove it is not worth the disruption. Mention `remotion/` in ARCHITECTURE.md, and update the model name and test counts before publishing the video.
+- **Skills:** `.agents/` and `.claude/skills/` held the same 255 files each. Git now ignores both. The old `skills-lock.json` could not restore them: a strict install failed, and a normal one fetched a newer version. It now pins the upstream commit they came from, and a strict install in an empty folder gave back identical files.
+- **Media:** `remotion/public` is 23 MB, and stays. It is already in the Git history, so removing it would not make the repository smaller.
+- **Tutorial:** the script and scenes now name the current model and test counts. The narration of `data-and-ai` changed, so run `npm run voice data-and-ai`, and render the video again.
+- **Documentation:** ARCHITECTURE.md now covers `remotion/`.
 
 ## Low priority
 

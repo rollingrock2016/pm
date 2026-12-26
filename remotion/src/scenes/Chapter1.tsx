@@ -163,12 +163,12 @@ export const DataAndAI: React.FC = () => (
         />
         <Code
           file=".env (the key is never shown)"
+          fontSize={24}
           at={9.4}
           highlightAt={10.4}
-          highlight={[2, 3]}
+          highlight={[2]}
           code={`OPENROUTER_API_KEY=...
-OPENROUTER_MODEL=meta/muse-ember-1.1:free
-OPENROUTER_PROVIDER=meta`}
+OPENROUTER_MODEL=nvidia/nemotron-3.5-super-vl:free`}
         />
       </div>
     </div>

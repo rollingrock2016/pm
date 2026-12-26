@@ -177,3 +177,7 @@ cython_debug/
 
 # Local database
 /data/
+
+# Agent skills, restored from skills-lock.json
+/.agents/
+/.claude/skills/
