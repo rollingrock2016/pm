@@ -4,7 +4,7 @@ export type User = { username: string };
 
 export type ChatMessage = { role: "user" | "assistant"; content: string };
 
-// The server replied with an error. The message is safe to show to the user.
+// An error whose message is safe to show to the user, such as one from the server.
 export class ApiError extends Error {}
 
 // Resolves to null on a 401. Throws an ApiError if the server returns any other

@@ -186,6 +186,22 @@ test("undoes a change that cannot be saved", async ({ page }) => {
   await expect(card(page, "card-1")).toBeVisible();
 });
 
+test("does not log out when the last change cannot be saved", async ({ page }) => {
+  await page.route("**/api/board", async (route) => {
+    if (route.request().method() !== "PUT") {
+      return route.continue();
+    }
+    // Slow enough for the logout to be clicked first.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await route.abort();
+  });
+  await button(page, "Delete Align roadmap themes").click();
+  await button(page, "Log out").click();
+  await expect(page.getByText("could not be saved")).toBeVisible();
+  await expect(card(page, "card-1")).toBeVisible();
+  await expect(page.getByTestId("board")).not.toHaveAttribute("inert");
+});
+
 test("returns to the login form when the session expires", async ({ page }) => {
   await page.context().clearCookies();
   await button(page, "Delete Align roadmap themes").click();

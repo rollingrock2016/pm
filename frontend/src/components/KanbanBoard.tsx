@@ -18,7 +18,7 @@ import { ChatSidebar } from "@/components/ChatSidebar";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
 import { PageMessage } from "@/components/PageMessage";
-import { sendChat, type ChatMessage } from "@/lib/api";
+import { ApiError, sendChat, type ChatMessage } from "@/lib/api";
 import { createId, moveCard } from "@/lib/kanban";
 import { useBoard } from "@/lib/useBoard";
 
@@ -35,8 +35,14 @@ type KanbanBoardProps = {
 };
 
 export const KanbanBoard = ({ onLogout, onSessionExpired }: KanbanBoardProps) => {
-  const { board, error, updateBoard, waitForSaves, showSavedBoard } =
-    useBoard(onSessionExpired);
+  const {
+    board,
+    error,
+    isReloading,
+    updateBoard,
+    waitForSaves,
+    showSavedBoard,
+  } = useBoard(onSessionExpired);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isAiWorking, setIsAiWorking] = useState(false);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
@@ -136,7 +142,11 @@ export const KanbanBoard = ({ onLogout, onSessionExpired }: KanbanBoardProps) =>
   const handleChat = async (message: string, history: ChatMessage[]) => {
     setIsAiWorking(true);
     try {
-      await waitForSaves();
+      if (!(await waitForSaves())) {
+        throw new ApiError(
+          "Your last change could not be saved, so the message was not sent."
+        );
+      }
       const response = await sendChat(message, history);
       if (!response) {
         onSessionExpired();
@@ -152,10 +162,12 @@ export const KanbanBoard = ({ onLogout, onSessionExpired }: KanbanBoardProps) =>
   };
 
   const handleLogout = async () => {
-    await waitForSaves();
-    onLogout();
+    if (await waitForSaves()) {
+      onLogout();
+    }
   };
 
+  const isLocked = isAiWorking || isReloading;
   const activeCard = activeCardId ? board.cards[activeCardId] : null;
 
   return (
@@ -242,13 +254,13 @@ export const KanbanBoard = ({ onLogout, onSessionExpired }: KanbanBoardProps) =>
             onDragEnd={handleDragEnd}
           >
             <section
-              inert={isAiWorking}
+              inert={isLocked}
               className={clsx(
                 "grid transition-opacity",
                 isChatOpen
                   ? "gap-4 pb-8 lg:grid-cols-[repeat(5,minmax(220px,1fr))] lg:overflow-x-auto"
                   : "gap-6 lg:grid-cols-5",
-                isAiWorking && "opacity-60"
+                isLocked && "opacity-60"
               )}
               data-testid="board"
             >

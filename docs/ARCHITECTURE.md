@@ -201,11 +201,11 @@ The server makes the change, then sends the website the reply and the new board.
 1. The change appears on screen immediately.
 2. The website sends the whole board to `PUT /api/board`, one save at a time.
 3. The backend checks the board and saves it.
-4. If the save fails, the website shows an error, undoes the change, and reloads the saved board. If the session has expired, it shows the login form.
+4. If the save fails, the website shows an error, undoes the change, and reloads the saved board. The board is locked during the reload. If the session has expired, it shows the login form.
 
 **Chatting with the AI**
 
-1. The website finishes saving any changes, and locks the board until the reply arrives. It then sends the message and earlier conversation to `POST /api/chat`.
+1. The website finishes saving any changes, and locks the board until the reply arrives. If a save fails, it stops here and says the message was not sent. Otherwise, it sends the message and earlier conversation to `POST /api/chat`.
 2. The backend sends the AI its instructions, the current board, the conversation, and the message.
 3. The AI returns a reply and a list of operations: `create_card`, `edit_card`, or `move_card`. The list is empty if nothing should change.
 4. The backend loads the board again and applies the operations. If any is invalid, it applies none of them and returns an error.
@@ -276,8 +276,8 @@ Two things are never stored in the database:
 | --- | --- | --- |
 | Board stored as one JSON value | The website and AI both use whole boards | SQL cannot easily search cards |
 | Website saves the whole board each time | One route covers every kind of change | With two tabs open, the last save wins |
-| One save at a time, and logging out waits for it | Saves arrive in order, and a last-second change is not lost | None |
-| A failed save reloads the saved board | The screen always matches what is stored | The failed change must be made again |
+| One save at a time. Logging out and chatting wait for it, and stop if it fails | Saves arrive in order, and the user sees when their last change failed | After a failed save, the user must log out or send the message again |
+| A failed save reloads the saved board, which is locked meanwhile | The screen always matches what is stored, and the reload cannot discard a new change | The failed change must be made again |
 | Column names save on Enter or leaving the field | One save per rename, not one per keystroke | None |
 | A card cannot be dragged while it is being edited | The whole card is the drag handle, so selecting text would move it | None |
 | A card dropped on the lower half of another goes after it, and a drop outside the columns does nothing | A card can be dropped at the end of a column, and not moved by accident | None |

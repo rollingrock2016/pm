@@ -1,6 +1,6 @@
 # Code review
 
-Reviewed on 2026-12-20, at commit `b8e7d43` plus the uncommitted files in the working tree. Checked again on 2026-12-26, at commit `bad2cd9`: A1 and A2 are fixed, A9 has changed, and everything else is still open.
+Reviewed on 2026-12-20, at commit `b8e7d43` plus the uncommitted files in the working tree. Checked again on 2026-12-26, at commit `bad2cd9`: A1 and A2 were fixed and A9 had changed. A3 has been fixed since. Everything else is still open.
 
 ## Summary
 
@@ -8,7 +8,7 @@ The code is in good shape: small, clearly divided, well tested, and close to its
 
 No critical problems were found. The two high-priority bugs, a wrong drop position (A1) and an edit form that undid the AI's changes (A2), are fixed and have tests.
 
-Next come failed saves that are not reported (A3), dragging that does not work by touch or keyboard (A4, A5), and AI failures that leave no trace in the logs (A6).
+Failed saves that were not reported (A3) are fixed too. Next come dragging that does not work by touch or keyboard (A4, A5), and AI failures that leave no trace in the logs (A6).
 
 Every automated check passes, so the tests do not cover any of the open problems.
 
@@ -20,7 +20,7 @@ Effort: S is a few lines, M is a larger change with tests.
 | --- | --- | --- | --- |
 | A1 | High | Let cards be dropped at the end of another column. **Fixed** | S |
 | A2 | High | Stop an open edit form from overwriting the AI's changes. **Fixed** | S |
-| A3 | Medium | Always tell the user when a change was not saved | M |
+| A3 | Medium | Always tell the user when a change was not saved. **Fixed** | M |
 | A4 | Medium | Make drag and drop work on touch screens | S |
 | A5 | Medium | Make drag and drop work from the keyboard | S |
 | A6 | Medium | Report missing AI settings clearly, and log AI failures | S |
@@ -73,9 +73,11 @@ The last row has the same cause: `closestCorners` always finds a target, however
 
 ### A3. Some failed saves are never reported
 
-**Where:** [useBoard.ts:45-59](../frontend/src/lib/useBoard.ts#L45-L59), [useBoard.ts:66-69](../frontend/src/lib/useBoard.ts#L66-L69), [KanbanBoard.tsx:136-157](../frontend/src/components/KanbanBoard.tsx#L136-L157)
+**Status:** fixed. `waitForSaves` now reports whether the save worked. If it failed, `KanbanBoard` does not log out or send the chat message, and the error stays on screen. The board is locked while it reloads, and `updateBoard` ignores a drag that finishes meanwhile. New tests: three unit tests, which fail on the old code, and one browser test.
 
-A failed save normally shows a message. In three cases, all reproduced, the change is lost and no message remains:
+**Where:** [useBoard.ts](../frontend/src/lib/useBoard.ts), [KanbanBoard.tsx](../frontend/src/components/KanbanBoard.tsx)
+
+A failed save normally shows a message. In three cases, all reproduced, the change was lost and no message remained:
 
 - **Another change while the board reloads.** `updateBoard` clears the error, then the reload discards the new change.
 - **Sending a chat message while the save is failing.** The message is still sent, and `showSavedBoard` clears the error when the AI changes the board. The AI also acts on a board without the user's change.
@@ -85,7 +87,7 @@ A failed save normally shows a message. In three cases, all reproduced, the chan
 
 ### A4. Cards cannot be dragged on touch screens
 
-**Where:** [KanbanBoard.tsx:44-48](../frontend/src/components/KanbanBoard.tsx#L44-L48), [KanbanCard.tsx:59-70](../frontend/src/components/KanbanCard.tsx#L59-L70)
+**Where:** [KanbanBoard.tsx:50-54](../frontend/src/components/KanbanBoard.tsx#L50-L54), [KanbanCard.tsx:59-70](../frontend/src/components/KanbanCard.tsx#L59-L70)
 
 **Problem:** Cards have no `touch-action` style, so the browser treats the gesture as a scroll and cancels the drag.
 
@@ -95,7 +97,7 @@ A failed save normally shows a message. In three cases, all reproduced, the chan
 
 ### A5. Cards cannot be moved from the keyboard
 
-**Where:** [KanbanBoard.tsx:44-48](../frontend/src/components/KanbanBoard.tsx#L44-L48)
+**Where:** [KanbanBoard.tsx:50-54](../frontend/src/components/KanbanBoard.tsx#L50-L54)
 
 **Problem:** dnd-kit tells screen reader users to "press the space bar" to pick up a card, but no `KeyboardSensor` is set up, so nothing happens. This was confirmed in a browser.
 
@@ -170,19 +172,18 @@ The board is loaded and saved over two connections. A save from another tab in b
 - Its "Starting Point" section still calls the frontend a frontend-only demo.
 - [frontend/AGENTS.md:3](../frontend/AGENTS.md#L3) also says "demo", and refers to how it "will be connected to the backend".
 - There is no README in the project root, and no `.env.example`. A short README with the start command, and a three-line example file, would cover both.
-- Add A3 to the known limits in ARCHITECTURE.md if it is not fixed. The effect of the A2 fix, that an open form can close and lose its text, is already listed.
-- The test counts in ARCHITECTURE.md are from the end of Part 10. There are now 60 website unit tests and 25 browser tests.
+- The test counts in ARCHITECTURE.md are from the end of Part 10. There are now 63 website unit tests and 26 browser tests.
 
 ### A14. Tests and CI
 
 - No unit test covers dragging: `handleDragEnd` is the main uncovered code in `KanbanBoard.tsx`. Browser tests now check the final position after a move between columns, but not reordering within a column.
-- No tests cover touch, keyboard dragging, missing AI settings, or the cases in A3.
+- No tests cover touch, keyboard dragging, or missing AI settings.
 - There is no CI. A single GitHub Actions workflow could run lint, the type check, and the three offline test suites.
 - Python has no linter. Ruff would match ESLint on the website.
 
 ### A15. Small cleanups
 
-- A card added without details is saved with the text "No details yet." ([KanbanBoard.tsx:102](../frontend/src/components/KanbanBoard.tsx#L102)). It then appears in the edit form and is sent to the AI. Save an empty string, and show the placeholder only on screen.
+- A card added without details is saved with the text "No details yet." ([KanbanBoard.tsx:108](../frontend/src/components/KanbanBoard.tsx#L108)). It then appears in the edit form and is sent to the AI. Save an empty string, and show the placeholder only on screen.
 - A column with one card says "1 cards" ([KanbanColumn.tsx:51](../frontend/src/components/KanbanColumn.tsx#L51)).
 - The column title field has no visible focus style ([KanbanColumn.tsx:63](../frontend/src/components/KanbanColumn.tsx#L63)).
 - The gray `#888888` on white has a contrast of about 3.5:1, below the 4.5:1 accessibility guideline for small text. It is a project color, so this is a design decision.
@@ -218,8 +219,8 @@ Results are from 2026-12-26.
 | Check | Result |
 | --- | --- |
 | Server tests | 87 of 87 passed |
-| Website unit tests | 60 of 60 passed, covering 95% of lines |
-| Browser tests | 25 of 25 passed, against a local server, as Docker was not running |
+| Website unit tests | 63 of 63 passed, covering 95% of lines |
+| Browser tests | 26 of 26 passed, against a local server, as Docker was not running |
 | ESLint and type check, `frontend` and `remotion` | Clean |
 | Live AI tests | Not run, as they call the real service |
 

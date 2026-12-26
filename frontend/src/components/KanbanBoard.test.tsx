@@ -33,6 +33,13 @@ const holdNextSave = () => {
   return () => resolve(true);
 };
 
+// Makes the next save wait until the returned function is called, then fail.
+const holdNextFailedSave = () => {
+  const { promise, reject } = Promise.withResolvers<boolean>();
+  saveBoard.mockReturnValueOnce(promise);
+  return () => reject(new Error());
+};
+
 beforeEach(() => {
   vi.resetAllMocks();
   getBoard.mockResolvedValue(testBoard);
@@ -192,6 +199,26 @@ describe("saving", () => {
     expect(Object.keys(lastSave().cards)).toEqual(["card-1", "card-3"]);
   });
 
+  it("locks the board and ignores changes while reloading after a failed save", async () => {
+    await renderBoard();
+    const { promise, resolve } = Promise.withResolvers<typeof testBoard>();
+    getBoard.mockReturnValueOnce(promise);
+    saveBoard.mockRejectedValueOnce(new Error());
+    await clickButton("Delete First");
+    await screen.findByRole("alert");
+    expect(screen.getByTestId("board")).toHaveAttribute("inert");
+
+    // jsdom does not enforce inert, so this stands in for a drag finishing.
+    await clickButton("Delete Second");
+    resolve(testBoard);
+
+    expect(await screen.findByText("First")).toBeInTheDocument();
+    expect(screen.getByText("Second")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("could not be saved");
+    expect(screen.getByTestId("board")).not.toHaveAttribute("inert");
+    expect(saveBoard).toHaveBeenCalledOnce();
+  });
+
   it("hides the board when it can be neither saved nor reloaded", async () => {
     await renderBoard();
     saveBoard.mockRejectedValue(new Error());
@@ -217,6 +244,21 @@ describe("saving", () => {
 
     finishSave();
     await waitFor(() => expect(onLogout).toHaveBeenCalledOnce());
+  });
+
+  it("stays logged in when the save fails, until asked again", async () => {
+    const failSave = holdNextFailedSave();
+    await renderBoard();
+    await clickButton("Delete First");
+    await clickButton("Log out");
+    failSave();
+
+    expect(await screen.findByText("First")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("could not be saved");
+    expect(onLogout).not.toHaveBeenCalled();
+
+    await clickButton("Log out");
+    expect(onLogout).toHaveBeenCalledOnce();
   });
 });
 
@@ -294,6 +336,21 @@ describe("chat", () => {
 
     resolve({ reply: "Hi.", board: null });
     await screen.findByText("Hi.");
+    expect(screen.getByTestId("board")).not.toHaveAttribute("inert");
+  });
+
+  it("does not send the message when the save fails", async () => {
+    const failSave = holdNextFailedSave();
+    await renderBoard();
+    await clickButton("Delete First");
+    await ask("Hello");
+    failSave();
+
+    expect(await screen.findByText(/the message was not sent/)).toBeInTheDocument();
+    expect(screen.getByText(/so it has been undone/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Message")).toHaveValue("Hello");
+    expect(screen.getByText("First")).toBeInTheDocument();
+    expect(sendChat).not.toHaveBeenCalled();
     expect(screen.getByTestId("board")).not.toHaveAttribute("inert");
   });
 
