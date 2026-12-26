@@ -1,6 +1,6 @@
 # Code review
 
-Reviewed on 2026-12-20, at commit `b8e7d43` plus the uncommitted files in the working tree. Checked again on 2026-12-26, at commit `bad2cd9`: A1 and A2 were fixed and A9 had changed. A3 to A9, A11, A13, and the host check in A16 have been fixed since. Everything else is still open.
+Reviewed on 2026-12-20, at commit `b8e7d43` plus the uncommitted files in the working tree. Checked again on 2026-12-26, at commit `bad2cd9`: A1 and A2 were fixed and A9 had changed. A3 to A9, A11, A13, A17, and the host check in A16 have been fixed since. Everything else is still open.
 
 ## Summary
 
@@ -8,7 +8,7 @@ The code is in good shape: small, clearly divided, well tested, and close to its
 
 No critical problems were found. The two high-priority bugs, a wrong drop position (A1) and an edit form that undid the AI's changes (A2), are fixed and have tests.
 
-Failed saves that were not reported (A3), and AI failures that left no trace in the logs (A6), are fixed too, as are dragging by touch and keyboard (A4, A5), blank titles from the AI (A7), the development server (A8), and the duplicated files (A9). One medium-priority action, found later, is open: the AI sometimes says it moved a card when it did not (A17). The rest are low priority, or for wider use.
+Failed saves that were not reported (A3), and AI failures that left no trace in the logs (A6), are fixed too, as are dragging by touch and keyboard (A4, A5), blank titles from the AI (A7), the development server (A8), and the duplicated files (A9). So is a problem found later, where the AI said it moved a card but did not (A17). The actions left are low priority, or for wider use.
 
 Every automated check passes, so the tests do not cover any of the open problems.
 
@@ -33,7 +33,7 @@ Effort: S is a few lines, M is a larger change with tests.
 | A13 | Low | Correct outdated documentation. **Fixed** | S |
 | A14 | Low | Add the missing tests, and run them in CI | M |
 | A15 | Low | Small cleanups | S |
-| A17 | Medium | Handle AI moves that name the wrong column | S |
+| A17 | Medium | Handle AI moves that name the wrong column. **Fixed** | S |
 | A16 | Before wider use | Harden login and the server | M |
 
 ## High priority
@@ -150,6 +150,8 @@ A failed save normally shows a message. In three cases, all reproduced, the chan
 
 ### A17. The AI sometimes says it moved a card, but did not
 
+**Status:** fixed, by telling the user. If the AI's operations leave the board as it was, the server returns an error. A move to the card's own column is ignored rather than rejected, so that "move everything to Done" still works when a card is already there. The model still makes the mistake, and a wrong move among several correct ones is not reported.
+
 **Where:** `test_move_using_the_history` in [test_ai_live.py](../backend/tests/test_ai_live.py), and `apply` in [chat.py](../backend/app/chat.py)
 
 Found on 2026-12-26, when that live test failed.
@@ -158,7 +160,7 @@ Found on 2026-12-26, when that live test failed.
 
 **Evidence:** The test was repeated 12 times, and this happened twice: once in six on `main`, and once in six with the changes made that day. So those changes are not the cause.
 
-**Fix:** Reject a move to the card's own column, so the user sees an error and can try again. A clearer prompt or a different model may make it rarer. Measure each over many runs, as one pass proves little.
+**Fix:** Report it, so the user can try again. A clearer prompt, a clearer field name than `column_id`, or a different model may make it rarer. Measure each over many runs, as one pass proves little.
 
 ## Low priority
 
@@ -226,7 +228,7 @@ Results are from 2026-12-26.
 
 | Check | Result |
 | --- | --- |
-| Server tests | 103 of 103 passed |
+| Server tests | 104 of 104 passed |
 | Website unit tests | 76 of 76 passed, covering 93% of lines |
 | Browser tests | 34 of 34 passed, in the container |
 | ESLint and type check, `frontend` and `remotion` | Clean |

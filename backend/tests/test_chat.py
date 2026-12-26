@@ -104,7 +104,6 @@ def test_create_card(logged_in, fake_ai):
         ({"details": "New"}, "old title", "New"),
         ({"details": ""}, "old title", ""),
         ({"title": "A", "details": "B"}, "A", "B"),
-        ({}, "old title", "old details"),
     ],
 )
 def test_edit_card(logged_in, fake_ai, changes, title, details):
@@ -128,10 +127,20 @@ def test_move_card(logged_in, fake_ai):
     assert saved_board() == board
 
 
-def test_move_card_to_its_own_column(logged_in, fake_ai):
-    fake_ai.operations = [move(column_id="col-backlog")]
+@pytest.mark.parametrize("operation", [move(column_id="col-backlog"), edit()])
+def test_reports_when_nothing_changed(logged_in, fake_ai, operation):
+    before = saved_board()
+    fake_ai.operations = [operation]
+    response = send(logged_in)
+    assert response.status_code == 502
+    assert "nothing on the board changed" in response.json()["detail"]
+    assert saved_board() == before
+
+
+def test_ignores_a_card_already_in_the_column(logged_in, fake_ai):
+    fake_ai.operations = [move("card-7", "col-done"), move("card-1", "col-done")]
     board = send(logged_in).json()["board"]
-    assert column(board, "col-backlog") == ["card-2", "card-1"]
+    assert column(board, "col-done") == ["card-7", "card-8", "card-1"]
 
 
 def test_several_operations(logged_in, fake_ai):

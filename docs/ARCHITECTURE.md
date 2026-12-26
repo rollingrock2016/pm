@@ -211,7 +211,7 @@ A card is dragged with the mouse, or on a touch screen by pressing it briefly fi
 1. The website finishes saving any changes, and locks the board until the reply arrives. If a save fails, it stops here and says the message was not sent. Otherwise, it sends the message and earlier conversation to `POST /api/chat`.
 2. The backend sends the AI its instructions, the current board, the conversation, and the message.
 3. The AI returns a reply and a list of operations: `create_card`, `edit_card`, or `move_card`. The list is empty if nothing should change.
-4. The backend loads the board again and applies the operations. If any is invalid, it applies none of them and returns an error.
+4. The backend loads the board again and applies the operations. If any is invalid, it applies none of them and returns an error. It also returns an error if there were operations but the board is still the same.
 5. The backend saves the board, then returns the reply and the new board.
 6. The website shows both and unlocks the board. If the call failed, it shows an error and puts the message back in the box, and the backend logs the cause.
 
@@ -296,6 +296,7 @@ Two things are never stored in the database:
 | AI returns operations, not a new board | It cannot delete or rename by mistake, and one bad reply cannot corrupt the board | It can only do what we define |
 | No delete, rename, or reorder operations | Deleting cannot be undone, and the requirements ask only for create, edit, and move | The user does these by hand |
 | AI changes saved without approval | Keeps chatting quick | There is no undo |
+| An error if the AI's operations change nothing | The AI can say it moved a card, but name the column it was already in | Asking for something already done can also give the error |
 | All operations, or none | The board never ends up half changed | One bad operation cancels the good ones |
 | Board loaded again after the AI replies | Changes saved meanwhile, such as from another tab, are kept | One extra read |
 | Board locked while the AI replies | The website saves whole boards, so an edit made meanwhile could overwrite the AI's changes | A slow reply means a wait, of up to two minutes |
@@ -371,7 +372,7 @@ There are several kinds, as each finds different problems. The results are from 
 | Kind | What it checks | Tool | Result |
 | --- | --- | --- | --- |
 | Website unit tests | Components and logic, with a pretend server | Vitest | 76 of 76 passed, covering 93% of lines |
-| Server tests | Routes, rules, and the database, with a pretend AI | pytest | 103 of 103 passed |
+| Server tests | Routes, rules, and the database, with a pretend AI | pytest | 104 of 104 passed |
 | End-to-end tests | The whole app in a real browser, with pretend AI replies | Playwright | 34 of 34 passed |
 | Live AI tests | The real AI | pytest | 5 of 6 passed. The move test fails now and then: see [Known limits](#known-limits) |
 
@@ -417,7 +418,7 @@ The project began as a website-only demo board that saved nothing. It became a f
 
 ## Known limits
 
-- **Wrong claims:** the AI can say it did something without listing the right operation, and the backend does not detect this. In repeated live tests, about one move in six named the card's own column, so the card stayed where it was. See A17 in [code_review.md](code_review.md).
+- **Wrong claims:** the AI can say it did something without listing the right operation. In repeated live tests, about one move in six named the card's own column. The user is told if nothing changed at all, but not if the AI lists no operation, or if only some of several changes are wrong.
 - **Dropped connections:** if the connection drops after the AI's changes are saved but before the reply arrives, the website still shows the old board. Saving another change before refreshing would overwrite the AI's.
 - **Open edits:** if the AI changes or moves a card while its edit form is open, the form closes and its unsaved text is lost. This stops a save from undoing the AI's change.
 - **Instructions in cards:** card text is sent to the AI, so a card could contain instructions that influence it. The operation limits cap the damage.

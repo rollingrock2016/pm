@@ -126,11 +126,14 @@ def apply(operation: Operation, board: Board) -> None:
             card.details = operation.details
         return
 
+    target = next(c for c in board.columns if c.id == operation.column_id)
+    # Already there. Moving it to the end would be a change nobody asked for.
+    if card_id in target.cardIds:
+        return
     for column in board.columns:
         if card_id in column.cardIds:
             column.cardIds.remove(card_id)
-        if column.id == operation.column_id:
-            column.cardIds.append(card_id)
+    target.cardIds.append(card_id)
 
 
 def load_board(username: str) -> Board:
@@ -149,8 +152,16 @@ def chat(request: ChatRequest, username: CurrentUser) -> ChatResponse:
 
         # Loaded again, as it may have changed while the AI was replying.
         board = load_board(username)
+        before = board.model_copy(deep=True)
         for operation in answer.operations:
             apply(operation, board)
+        # The AI can say it moved a card, but name the column it was already in.
+        if board == before:
+            raise ai.AIError(
+                "The AI tried to make a change, but nothing on the board changed."
+                " Please try again.",
+                answer.model_dump_json(),
+            )
     except ai.AIError as error:
         # %r keeps the detail on one line.
         logger.warning("AI chat failed: %s %r", error, error.detail[:1000])
