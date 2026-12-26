@@ -4,7 +4,9 @@ import { useState } from "react";
 import {
   DndContext,
   DragOverlay,
-  PointerSensor,
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
   useSensor,
   useSensors,
   closestCorners,
@@ -12,6 +14,7 @@ import {
   type CollisionDetection,
   type DragEndEvent,
   type DragStartEvent,
+  type KeyboardCoordinateGetter,
 } from "@dnd-kit/core";
 import clsx from "clsx";
 import { ChatSidebar } from "@/components/ChatSidebar";
@@ -19,15 +22,40 @@ import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
 import { PageMessage } from "@/components/PageMessage";
 import { ApiError, sendChat, type ChatMessage } from "@/lib/api";
-import { createId, moveCard } from "@/lib/kanban";
+import { createId, findArrowTarget, moveCard } from "@/lib/kanban";
 import { useBoard } from "@/lib/useBoard";
 
 // Finds nothing when the pointer is outside every column, so a drop there does
 // nothing. closestCorners alone always finds something, however far away.
+const detectPointerCollisions: CollisionDetection = (args) =>
+  pointerWithin(args).length === 0 ? [] : closestCorners(args);
+
+// An arrow key puts the card's top left corner on its target's.
+const detectKeyboardCollisions: CollisionDetection = ({
+  collisionRect,
+  droppableContainers,
+  droppableRects,
+}) =>
+  droppableContainers
+    .flatMap(({ id }) => {
+      const rect = droppableRects.get(id);
+      return rect
+        ? {
+            id,
+            distance: Math.hypot(
+              rect.left - collisionRect.left,
+              rect.top - collisionRect.top
+            ),
+          }
+        : [];
+    })
+    .sort((a, b) => a.distance - b.distance);
+
+// Keyboard drags have no pointer.
 const detectCollisions: CollisionDetection = (args) =>
-  args.pointerCoordinates && pointerWithin(args).length === 0
-    ? []
-    : closestCorners(args);
+  args.pointerCoordinates
+    ? detectPointerCollisions(args)
+    : detectKeyboardCollisions(args);
 
 type KanbanBoardProps = {
   onLogout: () => void;
@@ -47,9 +75,29 @@ export const KanbanBoard = ({ onLogout, onSessionExpired }: KanbanBoardProps) =>
   const [isAiWorking, setIsAiWorking] = useState(false);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
 
+  const moveByArrowKey: KeyboardCoordinateGetter = (event, { context }) => {
+    if (!event.code.startsWith("Arrow")) {
+      return;
+    }
+    event.preventDefault();
+    const target =
+      board &&
+      context.over &&
+      findArrowTarget(board.columns, context.over.id as string, event.code);
+    const rect = target && context.droppableRects.get(target);
+    return rect ? { x: rect.left, y: rect.top } : undefined;
+  };
+
   const sensors = useSensors(
-    useSensor(PointerSensor, {
+    useSensor(MouseSensor, {
       activationConstraint: { distance: 6 },
+    }),
+    // A short press starts a drag, so a swipe still scrolls the page.
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 250, tolerance: 5 },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: moveByArrowKey,
     })
   );
 
@@ -66,7 +114,7 @@ export const KanbanBoard = ({ onLogout, onSessionExpired }: KanbanBoardProps) =>
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
+    const { active, over, activatorEvent } = event;
     setActiveCardId(null);
 
     if (!over || active.id === over.id) {
@@ -74,9 +122,11 @@ export const KanbanBoard = ({ onLogout, onSessionExpired }: KanbanBoardProps) =>
     }
 
     // A card whose middle is below the middle of the one it is dropped on goes
-    // after it, so a card can be dropped at the end of a column.
+    // after it, so a card can be dropped at the end of a column. The arrow keys
+    // line up the tops instead, so then it always goes before.
     const dragged = active.rect.current.translated;
     const isAfter =
+      activatorEvent.type !== "keydown" &&
       !!dragged &&
       dragged.top + dragged.height / 2 > over.rect.top + over.rect.height / 2;
 

@@ -108,6 +108,26 @@ export const moveCard = (
   });
 };
 
+// The card, or empty column, that an arrow key moves to from the one given.
+// Undefined if there is nothing that way, or for any other key.
+export const findArrowTarget = (
+  columns: Column[],
+  fromId: string,
+  key: string
+): string | undefined => {
+  const columnId = findColumnId(columns, fromId);
+  const columnIndex = columns.findIndex((column) => column.id === columnId);
+  const cardIndex = columns[columnIndex].cardIds.indexOf(fromId);
+
+  if (key === "ArrowUp" || key === "ArrowDown") {
+    return columns[columnIndex].cardIds[cardIndex + (key === "ArrowUp" ? -1 : 1)];
+  }
+  if (key === "ArrowLeft" || key === "ArrowRight") {
+    const next = columns[columnIndex + (key === "ArrowLeft" ? -1 : 1)];
+    return next?.cardIds[Math.max(cardIndex, 0)] ?? next?.cardIds.at(-1) ?? next?.id;
+  }
+};
+
 export const createId = (prefix: string) => {
   const randomPart = Math.random().toString(36).slice(2, 8);
   const timePart = Date.now().toString(36);

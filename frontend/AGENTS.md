@@ -7,7 +7,7 @@ A Next.js 16 (App Router) / React 19 / TypeScript / Tailwind 4 Kanban demo. It i
 - `src/app/layout.tsx` - root layout, metadata, and fonts (Space Grotesk for display, Manrope for body). Fonts come from `next/font/google`, so builds need internet access.
 - `src/app/page.tsx` - the only route; renders `App`.
 - `src/app/globals.css` - Tailwind import and the color scheme as CSS variables. Use these variables rather than hardcoding colors.
-- `src/lib/kanban.ts` - board types and pure helpers (`moveCard`, `createId`).
+- `src/lib/kanban.ts` - board types and pure helpers (`moveCard`, `findArrowTarget`, `createId`).
 - `src/lib/api.ts` - calls to the backend. A 401 resolves to null (or false for `saveBoard`); other failures throw, as an `ApiError` if the server replied.
 - `src/lib/useBoard.ts` - loads the board, and saves the whole board after each change. Saves run one at a time. A failed save reloads the saved board, ignoring changes meanwhile. `waitForSaves` resolves to whether the save worked; if not, `KanbanBoard` does not log out or send the chat message.
 - `src/components/` - UI components, below.
@@ -26,7 +26,7 @@ Imports use the `@/` alias for `src/`.
 - `LoginForm` - username and password form.
 - `KanbanBoard` - owns the board through `useBoard`, plus the handlers and the dnd-kit `DndContext`.
 - `KanbanColumn` - a droppable column with an inline-editable title, a sortable card list, and the add form. `onRename` fires when the user leaves the field or presses Enter.
-- `KanbanCard` - a sortable card with Edit and Remove buttons. The whole card is the drag handle; a drag starts after 6px of movement, and is disabled while editing. The edit form closes if the card changes while it is open, such as by the AI. Between columns, a card dropped on the lower half of another goes after it; a drop outside every column does nothing.
+- `KanbanCard` - a sortable card with Edit and Remove buttons. The whole card is the drag handle; a drag starts after 6px of mouse movement, a 250ms touch, or Space, and is disabled while editing. The arrow keys use `findArrowTarget`. The edit form closes if the card changes while it is open, such as by the AI. Between columns, a card dropped on the lower half of another goes after it; a drop outside every column does nothing.
 - `KanbanCardPreview` - the card shown under the pointer while dragging.
 - `ChatSidebar` - the AI chat. Always mounted, and hidden when closed, so the conversation is kept. `KanbanBoard` sends the messages, and makes the board `inert` while waiting, or while it reloads after a failed save.
 - `CardForm` - the title and details form, used to add and edit cards.

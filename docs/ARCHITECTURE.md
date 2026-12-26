@@ -198,6 +198,8 @@ The server makes the change, then sends the website the reply and the new board.
 
 **Changing the board**
 
+A card is dragged with the mouse, or on a touch screen by pressing it briefly first. From the keyboard, select it with Tab, then press Space, the arrow keys, and Space again. Escape cancels.
+
 1. The change appears on screen immediately.
 2. The website sends the whole board to `PUT /api/board`, one save at a time.
 3. The backend checks the board and saves it.
@@ -280,6 +282,8 @@ Two things are never stored in the database:
 | A failed save reloads the saved board, which is locked meanwhile | The screen always matches what is stored, and the reload cannot discard a new change | The failed change must be made again |
 | Column names save on Enter or leaving the field | One save per rename, not one per keystroke | None |
 | A card cannot be dragged while it is being edited | The whole card is the drag handle, so selecting text would move it | None |
+| On touch screens, a drag starts after a quarter-second press | A swipe still scrolls the page | Dragging is slightly slower to start |
+| The arrow keys move a card by its place on the board, not by screen distance | The nearest item on screen could be in the card's own column, so the card did not move | A card goes before the one it is dropped on, so reaching the end of another column takes two moves |
 | A card dropped on the lower half of another goes after it, and a drop outside the columns does nothing | A card can be dropped at the end of a column, and not moved by accident | None |
 
 **AI**
@@ -405,6 +409,7 @@ The project began as a website-only demo board that saved nothing. It became a f
 - **Instructions in cards:** card text is sent to the AI, so a card could contain instructions that influence it. The operation limits cap the damage.
 - **Privacy:** board content and chat messages go to OpenRouter and the model's host.
 - **Long chats:** the whole conversation is sent with every message, so long ones could get slow.
+- **Screen readers:** while a card is moved, it is announced by its id, such as "card-1", not its title.
 - **Mac and Linux:** the scripts have only been tested in Git Bash on Windows.
 
 ## Glossary

@@ -1,4 +1,4 @@
-import { createId, moveCard, type Column } from "@/lib/kanban";
+import { createId, findArrowTarget, moveCard, type Column } from "@/lib/kanban";
 
 describe("moveCard", () => {
   const baseColumns: Column[] = [
@@ -59,6 +59,34 @@ describe("moveCard", () => {
     const before = structuredClone(baseColumns);
     moveCard(baseColumns, "card-1", "card-3");
     expect(baseColumns).toEqual(before);
+  });
+});
+
+describe("findArrowTarget", () => {
+  const columns: Column[] = [
+    { id: "col-a", title: "A", cardIds: ["card-1", "card-2", "card-3"] },
+    { id: "col-b", title: "B", cardIds: ["card-4", "card-5"] },
+    { id: "col-c", title: "C", cardIds: [] },
+  ];
+
+  it.each([
+    ["card-2", "ArrowUp", "card-1"],
+    ["card-2", "ArrowDown", "card-3"],
+    ["card-1", "ArrowUp", undefined],
+    ["card-3", "ArrowDown", undefined],
+    ["card-2", "ArrowRight", "card-5"],
+    ["card-5", "ArrowLeft", "card-2"],
+    // The next column is shorter, so its last card.
+    ["card-3", "ArrowRight", "card-5"],
+    // An empty column, and back.
+    ["card-4", "ArrowRight", "col-c"],
+    ["col-c", "ArrowLeft", "card-4"],
+    ["col-c", "ArrowDown", undefined],
+    ["card-1", "ArrowLeft", undefined],
+    ["col-c", "ArrowRight", undefined],
+    ["card-1", "Space", undefined],
+  ])("from %s, %s goes to %s", (from, key, target) => {
+    expect(findArrowTarget(columns, from, key)).toBe(target);
   });
 });
 

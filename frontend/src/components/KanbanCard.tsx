@@ -25,8 +25,20 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
     setEditedCard(null);
   }
   const isEditing = editedCard !== null;
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: card.id, disabled: isEditing });
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: card.id,
+    disabled: isEditing,
+    // Not the default of "button", as the card contains buttons.
+    attributes: { role: "group" },
+  });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -57,7 +69,11 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
 
   return (
     <article
-      ref={setNodeRef}
+      ref={(node) => {
+        setNodeRef(node);
+        // Without this, pressing Space on a button in the card would drag it.
+        setActivatorNodeRef(node);
+      }}
       style={style}
       className={clsx(
         "rounded-2xl border border-transparent bg-white px-4 py-4 shadow-[0_12px_24px_rgba(3,33,71,0.08)]",

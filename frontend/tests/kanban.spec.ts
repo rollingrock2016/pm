@@ -166,6 +166,144 @@ test("does not move a card dropped outside the board", async ({ page }) => {
   expect(await cardIds(page, "col-backlog")).toEqual(["card-1"]);
 });
 
+// The screen reader announcement, once a card being moved is over another.
+const expectOver = (page: Page, id: string) =>
+  expect(
+    page.getByText(new RegExp(`was moved over droppable area ${id}\\.`))
+  ).toBeAttached();
+
+const pickUp = async (page: Page, cardId: string) => {
+  await card(page, cardId).focus();
+  await page.keyboard.press("Space");
+  await expectOver(page, cardId);
+  // dnd-kit starts listening for the arrow keys a moment later.
+  await page.waitForTimeout(100);
+};
+
+const pressArrow = async (page: Page, key: string, over: string) => {
+  await page.keyboard.press(key);
+  await expectOver(page, over);
+};
+
+for (const { cardId, moves, columnId, result } of [
+  {
+    cardId: "card-1",
+    moves: [["ArrowDown", "card-2"]],
+    columnId: "col-backlog",
+    result: ["card-2", "card-1"],
+  },
+  {
+    cardId: "card-1",
+    moves: [
+      ["ArrowRight", "card-3"],
+      ["ArrowRight", "card-4"],
+      ["ArrowDown", "card-5"],
+    ],
+    columnId: "col-progress",
+    result: ["card-4", "card-1", "card-5"],
+  },
+  {
+    cardId: "card-7",
+    moves: [["ArrowLeft", "card-6"]],
+    columnId: "col-review",
+    result: ["card-7", "card-6"],
+  },
+]) {
+  test(`moves ${cardId} to ${columnId} with the keyboard`, async ({ page }) => {
+    await saveAndReload(page, async () => {
+      await pickUp(page, cardId);
+      for (const [key, over] of moves) {
+        await pressArrow(page, key, over);
+      }
+      await page.keyboard.press("Space");
+      await expect(card(page, cardId)).toBeFocused();
+    });
+    expect(await cardIds(page, columnId)).toEqual(result);
+  });
+}
+
+test("moves a tall card into another column, then an empty one, with the keyboard", async ({
+  page,
+}) => {
+  const board = structuredClone(demoBoard);
+  board.cards["card-1"].details = "Long details. ".repeat(40);
+  board.columns[1].cardIds = [];
+  delete board.cards["card-3"];
+  await page.request.put("/api/board", { data: board });
+  await page.reload();
+
+  await saveAndReload(page, async () => {
+    await pickUp(page, "card-1");
+    await pressArrow(page, "ArrowRight", "col-discovery");
+    await pressArrow(page, "ArrowRight", "card-4");
+    await page.keyboard.press("Space");
+  });
+  expect(await cardIds(page, "col-progress")).toEqual(["card-1", "card-4", "card-5"]);
+
+  await saveAndReload(page, async () => {
+    await pickUp(page, "card-1");
+    await pressArrow(page, "ArrowLeft", "col-discovery");
+    await page.keyboard.press("Space");
+  });
+  expect(await cardIds(page, "col-discovery")).toEqual(["card-1"]);
+});
+
+test("cancels a keyboard move with Escape", async ({ page }) => {
+  await pickUp(page, "card-1");
+  await pressArrow(page, "ArrowRight", "card-3");
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("Dragging was cancelled")).toBeAttached();
+  expect(await cardIds(page, "col-backlog")).toEqual(["card-1", "card-2"]);
+});
+
+test("presses a button in a card with Space, without dragging the card", async ({ page }) => {
+  await button(page, "Edit Align roadmap themes").focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByLabel("Card title")).toBeVisible();
+});
+
+test.describe("on a touch screen", () => {
+  test.use({ viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true });
+
+  // Touches card-1, waits, slides by the distance given, and lets go.
+  const slide = async (page: Page, wait: number, distance: number) => {
+    await card(page, "card-1").evaluate((element) =>
+      window.scrollTo(0, element.getBoundingClientRect().top + scrollY - 300)
+    );
+    const start = await box(card(page, "card-1"));
+    const x = start.x + start.width / 2;
+    const y = start.y + 30;
+    const session = await page.context().newCDPSession(page);
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", offset = 0) =>
+      session.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x, y: y + offset }],
+      });
+    await touch("touchStart");
+    await page.waitForTimeout(wait);
+    for (let step = 1; step <= 10; step++) {
+      await touch("touchMove", (distance * step) / 10);
+    }
+    await touch("touchEnd");
+  };
+
+  test("drags a card after a short press", async ({ page }) => {
+    const first = await box(card(page, "card-1"));
+    const second = await box(card(page, "card-2"));
+    await saveAndReload(page, () => slide(page, 400, second.y - first.y));
+    expect(await cardIds(page, "col-backlog")).toEqual(["card-2", "card-1"]);
+  });
+
+  test("scrolls the page on a swipe", async ({ page }) => {
+    const scrolled = () => page.evaluate(() => scrollY);
+    await slide(page, 0, 0);
+    const before = await scrolled();
+    await slide(page, 0, -200);
+    await expect.poll(scrolled).toBeGreaterThan(before + 50);
+    expect(await cardIds(page, "col-backlog")).toEqual(["card-1", "card-2"]);
+  });
+});
+
 test("keeps changes after logging out and in", async ({ page }) => {
   await button(page, "Delete Align roadmap themes").click();
   await button(page, "Log out").click();
