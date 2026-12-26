@@ -222,9 +222,9 @@ Results are from 2026-12-26.
 | --- | --- |
 | Server tests | 93 of 93 passed |
 | Website unit tests | 63 of 63 passed, covering 95% of lines |
-| Browser tests | 26 of 26 passed, against a local server, as Docker was not running |
+| Browser tests | 26 of 26 passed, in the container |
 | ESLint and type check, `frontend` and `remotion` | Clean |
-| Live AI tests | Not run, as they call the real service |
+| Live AI tests | 6 of 6 passed, after the A6 fix |
 
 In the first review, all the app's source, tests, scripts, and configuration were read. Problems described as confirmed or reproduced were triggered then, against a separate server with a temporary database and a fake AI. A11 comes from reading the scripts, not from running them. The second check read the code behind each open action and found it unchanged, but did not reproduce the problems again.
 
