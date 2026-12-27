@@ -11,7 +11,7 @@ def fake_ai(monkeypatch):
     """Replace the AI. Set `operations`, `raw`, or `error` to control its reply."""
 
     class Fake:
-        operations = []
+        operations = ()
         raw = None
         error = None
         during_call = None

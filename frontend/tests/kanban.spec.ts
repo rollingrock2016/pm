@@ -155,6 +155,22 @@ test("drops a card below the last card of another column", async ({ page }) => {
   expect(await cardIds(page, "col-done")).toEqual(["card-7", "card-8", "card-1"]);
 });
 
+test("reorders cards within a column", async ({ page }) => {
+  // Tall enough for both cards to be on screen, so the page does not scroll.
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  const second = await box(card(page, "card-2"));
+  await saveAndReload(page, () =>
+    dragTo(page, "card-1", second.x + second.width / 2, second.y + second.height / 2)
+  );
+  expect(await cardIds(page, "col-backlog")).toEqual(["card-2", "card-1"]);
+
+  const first = await box(card(page, "card-2"));
+  await saveAndReload(page, () =>
+    dragTo(page, "card-1", first.x + first.width / 2, first.y + first.height / 2)
+  );
+  expect(await cardIds(page, "col-backlog")).toEqual(["card-1", "card-2"]);
+});
+
 test("does not move a card dropped outside the board", async ({ page }) => {
   // The top right of the header, above the Done column.
   const header = await box(page.locator("main > header"));

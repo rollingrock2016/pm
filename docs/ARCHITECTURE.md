@@ -97,6 +97,7 @@ Versions are those installed when the MVP was completed. The exact ones are reco
 | Playwright | 1.66 | Tests the whole app in a real browser |
 | pytest | 9.2 | Tests the server |
 | ESLint | 9.39 | Finds likely mistakes in the website's code |
+| Ruff | 0.17 | Finds likely mistakes in the server's code |
 | Git and GitHub | | Record every change, and store the code online |
 | Claude Code | | The AI assistant used to build the app |
 
@@ -374,7 +375,7 @@ There are several kinds, as each finds different problems. The results are from 
 | --- | --- | --- | --- |
 | Website unit tests | Components and logic, with a pretend server | Vitest | 77 of 77 passed, covering 93% of lines |
 | Server tests | Routes, rules, and the database, with a pretend AI | pytest | 104 of 104 passed |
-| End-to-end tests | The whole app in a real browser, with pretend AI replies | Playwright | 34 of 34 passed |
+| End-to-end tests | The whole app in a real browser, with pretend AI replies | Playwright | 35 of 35 passed |
 | Live AI tests | The real AI | pytest | 6 of 6 passed |
 
 Besides Docker, the tests need Node.js and uv.
@@ -383,12 +384,13 @@ Besides Docker, the tests need Node.js and uv.
 | --- | --- | --- |
 | First-time setup | `frontend/` | `npm ci`, then `npx playwright install chromium` |
 | Website unit tests | `frontend/` | `npm run test:unit` |
-| Code check | `frontend/` | `npm run lint` |
+| Website code check | `frontend/` | `npm run lint` |
+| Server code check | `backend/` | `uv run ruff check` |
 | End-to-end tests | `frontend/` | `npm run test:e2e` |
 | Server tests | `backend/` | `uv run pytest` (run `npm run build` in `frontend/` first) |
 | Live AI tests | `backend/` | `uv run --env-file ../.env pytest -m live` |
 
-GitHub Actions runs the code check, the type check, and all but the live AI tests on every push ([ci.yml](../.github/workflows/ci.yml)). The live tests stay out so that the API key is never stored on GitHub, and so that pushes do not use up the daily AI allowance.
+GitHub Actions runs both code checks, the type check, and all but the live AI tests on every push ([ci.yml](../.github/workflows/ci.yml)). The live tests stay out so that the API key is never stored on GitHub, and so that pushes do not use up the daily AI allowance.
 
 ## Development history
 

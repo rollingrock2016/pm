@@ -15,4 +15,6 @@ Run the API without Docker from `backend/` with `uv run --env-file ../.env uvico
 
 Run the tests from `backend/` with `uv run pytest`. The test for `/` needs the frontend built first: `npm run build` in `frontend/`.
 
+Check the code with `uv run ruff check`.
+
 Tests that call the real AI are left out by default. Run them with `uv run --env-file ../.env pytest -m live`.

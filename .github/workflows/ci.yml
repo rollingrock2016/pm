@@ -27,6 +27,8 @@ jobs:
       - run: npm run build
       - run: npx tsc --noEmit
       - run: npm run test:unit
+      - run: uv run --locked ruff check
+        working-directory: backend
       # Leaves out the live AI tests, so no API key is needed.
       - run: uv run --locked pytest
         working-directory: backend
