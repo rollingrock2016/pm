@@ -1,6 +1,6 @@
 # Code review
 
-Reviewed on 2026-12-20, at commit `b8e7d43` plus the uncommitted files in the working tree. Checked again on 2026-12-26, at commit `bad2cd9`: A1 and A2 were fixed and A9 had changed. A3 to A9, A11, A13, A17, and the host check in A16 have been fixed since. Everything else is still open.
+Reviewed on 2026-12-20, at commit `b8e7d43` plus the uncommitted files in the working tree. Checked again on 2026-12-26, at commit `bad2cd9`: A1 and A2 were fixed and A9 had changed. A3 to A9, A11, A13, A17, the CI in A14, and the host check in A16 have been fixed since. Everything else is still open.
 
 ## Summary
 
@@ -31,7 +31,7 @@ Effort: S is a few lines, M is a larger change with tests.
 | A11 | Low | Make the start and stop scripts more reliable. **Fixed** | S |
 | A12 | Low | Update dependencies | S |
 | A13 | Low | Correct outdated documentation. **Fixed** | S |
-| A14 | Low | Add the missing tests, and run them in CI | M |
+| A14 | Low | Add the missing tests. **CI is done** | M |
 | A15 | Low | Small cleanups | S |
 | A17 | Medium | Handle AI moves that name the wrong column. **Fixed** | S |
 | A16 | Before wider use | Harden login and the server | M |
@@ -188,7 +188,7 @@ The board is loaded and saved over two connections. A save from another tab in b
 ### A14. Tests and CI
 
 - No unit test covers dragging: `handleDragEnd` is the main uncovered code in `KanbanBoard.tsx`. Browser tests now check the final position after a move between columns. Reordering within a column is checked by touch and keyboard, but not with the mouse.
-- There is no CI. A single GitHub Actions workflow could run lint, the type check, and the three offline test suites.
+- There was no CI. **Fixed:** [ci.yml](../.github/workflows/ci.yml) runs lint, the type check, and the three offline test suites on every push.
 - Python has no linter. Ruff would match ESLint on the website.
 
 ### A15. Small cleanups

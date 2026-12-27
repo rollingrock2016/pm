@@ -388,6 +388,8 @@ Besides Docker, the tests need Node.js and uv.
 | Server tests | `backend/` | `uv run pytest` (run `npm run build` in `frontend/` first) |
 | Live AI tests | `backend/` | `uv run --env-file ../.env pytest -m live` |
 
+GitHub Actions runs the code check, the type check, and all but the live AI tests on every push ([ci.yml](../.github/workflows/ci.yml)). The live tests stay out so that the API key is never stored on GitHub, and so that pushes do not use up the daily AI allowance.
+
 ## Development history
 
 The project began as a website-only demo board that saved nothing. It became a full app in ten parts, each tested and approved before the next. [PLAN.md](PLAN.md) has the full checklist.
