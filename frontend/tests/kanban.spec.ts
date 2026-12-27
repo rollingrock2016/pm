@@ -175,11 +175,15 @@ test("does not move a card dropped outside the board", async ({ page }) => {
   // The top right of the header, above the Done column.
   const header = await box(page.locator("main > header"));
   await dragTo(page, "card-1", header.x + header.width - 20, header.y + 20);
-  // Saves happen in order, so this one includes any move the drop made.
-  await saveAndReload(page, () =>
-    button(page, "Delete Gather customer signals").click()
-  );
-  expect(await cardIds(page, "col-backlog")).toEqual(["card-1"]);
+  // Saves happen in order, so this one includes any move the drop made. It uses
+  // no click, as dnd-kit ignores clicks for a moment after a drop.
+  const title = column(page, "col-backlog").getByLabel("Column title");
+  await saveAndReload(page, async () => {
+    await title.fill("Ideas");
+    await title.press("Enter");
+  });
+  await expect(title).toHaveValue("Ideas");
+  expect(await cardIds(page, "col-backlog")).toEqual(["card-1", "card-2"]);
 });
 
 // The screen reader announcement, once a card being moved is over another.

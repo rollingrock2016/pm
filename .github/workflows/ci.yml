@@ -33,4 +33,5 @@ jobs:
       - run: uv run --locked pytest
         working-directory: backend
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      # The github reporter shows which test failed without opening the log.
+      - run: npm run test:e2e -- --reporter=list,github
