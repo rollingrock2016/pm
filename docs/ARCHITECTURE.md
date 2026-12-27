@@ -160,9 +160,9 @@ The website and server exchange JSON at these addresses. All but the first three
 | `POST /api/login` | Log in | Username and password | The username, and a cookie |
 | `POST /api/logout` | Log out | | Nothing |
 | `GET /api/me` | Find out who is logged in | | The username |
-| `GET /api/board` | Load the board | | The board |
-| `PUT /api/board` | Save the board | The whole board | Nothing |
-| `POST /api/chat` | Talk to the AI | The message and earlier conversation | A reply, and the new board if it changed |
+| `GET /api/board` | Load the board | | The board, and its tag |
+| `PUT /api/board` | Save the board | The whole board, and the tag of the one it replaces | The new tag |
+| `POST /api/chat` | Talk to the AI | The message and earlier conversation | A reply, and the new board and tag if it changed |
 
 The server also answers with a status code:
 
@@ -171,8 +171,11 @@ The server also answers with a status code:
 | 200 | It worked |
 | 204 | It worked, and there is nothing to return |
 | 401 | Not logged in, or wrong username or password |
+| 409 | The board was changed somewhere else, such as in another tab |
 | 422 | The data sent is not valid, such as a board with a missing column |
 | 502 | The AI failed, or gave a reply that cannot be used |
+
+A board's tag is a short code worked out from its contents, sent in the standard `ETag` and `If-Match` headers. A save without one is not checked.
 
 With the app running, FastAPI's interactive list of routes is at http://localhost:8000/docs.
 
@@ -204,7 +207,7 @@ A card is dragged with the mouse, or on a touch screen by pressing it briefly fi
 
 1. The change appears on screen immediately.
 2. The website sends the whole board to `PUT /api/board`, one save at a time.
-3. The backend checks the board and saves it.
+3. The backend checks the board and saves it. It refuses if the saved board is no longer the one that was changed, as when another tab has saved since.
 4. If the save fails, the website shows an error, undoes the change, and reloads the saved board. The board is locked during the reload. If the session has expired, it shows the login form.
 
 **Chatting with the AI**
@@ -213,7 +216,7 @@ A card is dragged with the mouse, or on a touch screen by pressing it briefly fi
 2. The backend sends the AI its instructions, the current board, the conversation, and the message.
 3. The AI returns a reply and a list of operations: `create_card`, `edit_card`, or `move_card`. The list is empty if nothing should change.
 4. The backend loads the board again and applies the operations. If any is invalid, it applies none of them and returns an error. It also returns an error if there were operations but the board is still the same.
-5. The backend saves the board, then returns the reply and the new board.
+5. The backend saves the board, unless another save was made since step 4, then returns the reply and the new board.
 6. The website shows both and unlocks the board. If the call failed, it shows an error and puts the message back in the box, and the backend logs the cause.
 
 ## Data model
@@ -281,7 +284,8 @@ Two things are never stored in the database:
 | Decision | Why | Trade-off |
 | --- | --- | --- |
 | Board stored as one JSON value | The website and AI both use whole boards | SQL cannot easily search cards |
-| Website saves the whole board each time | One route covers every kind of change | With two tabs open, the last save wins |
+| Website saves the whole board each time | One route covers every kind of change | A save must be refused if the board was changed elsewhere, or it would undo that change |
+| Outdated saves refused, not merged | One tab cannot silently undo a change made in another, and it needs no change to the database | With two tabs open, the first change in the outdated one is undone, and must be made again |
 | One save at a time. Logging out and chatting wait for it, and stop if it fails | Saves arrive in order, and the user sees when their last change failed | After a failed save, the user must log out or send the message again |
 | A failed save reloads the saved board, which is locked meanwhile | The screen always matches what is stored, and the reload cannot discard a new change | The failed change must be made again |
 | Column names save on Enter or leaving the field | One save per rename, not one per keystroke | None |
@@ -374,8 +378,8 @@ There are several kinds, as each finds different problems. The results are from 
 | Kind | What it checks | Tool | Result |
 | --- | --- | --- | --- |
 | Website unit tests | Components and logic, with a pretend server | Vitest | 77 of 77 passed, covering 93% of lines |
-| Server tests | Routes, rules, and the database, with a pretend AI | pytest | 104 of 104 passed |
-| End-to-end tests | The whole app in a real browser, with pretend AI replies | Playwright | 35 of 35 passed |
+| Server tests | Routes, rules, and the database, with a pretend AI | pytest | 107 of 107 passed |
+| End-to-end tests | The whole app in a real browser, with pretend AI replies | Playwright | 36 of 36 passed |
 | Live AI tests | The real AI | pytest | 6 of 6 passed |
 
 Besides Docker, the tests need Node.js and uv.
@@ -424,7 +428,7 @@ The project began as a website-only demo board that saved nothing. It became a f
 ## Known limits
 
 - **Wrong claims:** the AI can say it did something without listing the right operation. It used to name the wrong column in about one move in five, until a field was renamed (see [Decisions](#decisions)). The user is told if nothing changed at all, but not if the AI lists no operation, or if only some of several changes are wrong.
-- **Dropped connections:** if the connection drops after the AI's changes are saved but before the reply arrives, the website still shows the old board. Saving another change before refreshing would overwrite the AI's.
+- **Dropped connections:** if the connection drops after the AI's changes are saved but before the reply arrives, the website still shows the old board. The next change is then refused, and the board reloads with the AI's changes.
 - **Open edits:** if the AI changes or moves a card while its edit form is open, the form closes and its unsaved text is lost. This stops a save from undoing the AI's change.
 - **Instructions in cards:** card text is sent to the AI, so a card could contain instructions that influence it. The operation limits cap the damage.
 - **Privacy:** board content and chat messages go to OpenRouter and the model's host.

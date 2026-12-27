@@ -16,7 +16,7 @@ def test_init_creates_the_database_with_the_demo_board():
 
 def test_init_leaves_existing_data_alone():
     db.init()
-    db.write_board("user", '{"changed": true}')
+    assert db.write_board("user", '{"changed": true}', db.read_board("user"))
     db.init()
     assert db.read_board("user") == '{"changed": true}'
     with db.connect() as connection:
@@ -26,7 +26,7 @@ def test_init_leaves_existing_data_alone():
 def test_users_have_separate_boards():
     db.init()
     db.create_user("second", "{}")
-    db.write_board("second", '{"mine": true}')
+    assert db.write_board("second", '{"mine": true}', db.read_board("second"))
     assert json.loads(db.read_board("user")) == DEMO_BOARD
     assert db.read_board("second") == '{"mine": true}'
 

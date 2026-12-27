@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from app import ai, db
-from app.chat import RESPONSE_FORMAT
+from app import ai, chat, db
+from app.chat import RESPONSE_FORMAT, apply
 
 
 @pytest.fixture
@@ -109,7 +109,7 @@ def test_create_card(logged_in, fake_ai):
 def test_edit_card(logged_in, fake_ai, changes, title, details):
     before = saved_board()
     before["cards"]["card-1"].update(title="old title", details="old details")
-    db.write_board("user", json.dumps(before))
+    db.write_board("user", json.dumps(before), db.read_board("user"))
 
     fake_ai.operations = [edit(**changes)]
     board = send(logged_in).json()["board"]
@@ -160,11 +160,36 @@ def test_several_operations(logged_in, fake_ai):
     assert board["cards"]["card-1"]["title"] == "Edited"
 
 
+def test_does_not_overwrite_a_save_made_at_the_same_moment(
+    logged_in, fake_ai, monkeypatch
+):
+    board = saved_board()
+    board["columns"][0]["title"] = "Ideas"
+
+    # Another tab saves after the chat has loaded the board, but before it saves.
+    def apply_during_a_save(*args):
+        apply(*args)
+        assert logged_in.put("/api/board", json=board).status_code == 204
+
+    monkeypatch.setattr(chat, "apply", apply_during_a_save)
+    fake_ai.operations = [move()]
+    response = send(logged_in)
+    assert response.status_code == 502
+    assert "changed at the same moment" in response.json()["detail"]
+    assert saved_board() == board
+
+
+def test_returns_the_tag_of_the_new_board(logged_in, fake_ai):
+    fake_ai.operations = [move()]
+    tag = send(logged_in).headers["etag"]
+    assert tag == logged_in.get("/api/board").headers["etag"]
+
+
 def test_keeps_changes_made_while_the_ai_was_replying(logged_in, fake_ai):
     def rename_column():
         board = saved_board()
         board["columns"][0]["title"] = "Ideas"
-        db.write_board("user", json.dumps(board))
+        db.write_board("user", json.dumps(board), db.read_board("user"))
 
     fake_ai.during_call = rename_column
     fake_ai.operations = [move()]

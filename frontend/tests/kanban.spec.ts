@@ -344,6 +344,24 @@ test("undoes a change that cannot be saved", async ({ page }) => {
   await expect(card(page, "card-1")).toBeVisible();
 });
 
+test("does not overwrite a change made in another tab", async ({ page }) => {
+  const other = await page.context().newPage();
+  await other.goto("/");
+  await expect(card(other, "card-1")).toBeVisible();
+  await saveAndReload(page, () => button(page, "Delete Align roadmap themes").click());
+
+  await button(other, "Delete Gather customer signals").click();
+  await expect(other.getByText("could not be saved")).toBeVisible();
+  await expect(card(other, "card-1")).toHaveCount(0);
+  await expect(card(other, "card-2")).toBeVisible();
+
+  // Now up to date, so it can save again.
+  await saveAndReload(other, () =>
+    button(other, "Delete Gather customer signals").click()
+  );
+  expect(await cardIds(other, "col-backlog")).toEqual([]);
+});
+
 test("does not log out when the last change cannot be saved", async ({ page }) => {
   await page.route("**/api/board", async (route) => {
     if (route.request().method() !== "PUT") {

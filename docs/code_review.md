@@ -1,6 +1,6 @@
 # Code review
 
-Reviewed on 2026-12-20, at commit `b8e7d43` plus the uncommitted files in the working tree. Checked again on 2026-12-26, at commit `bad2cd9`: A1 and A2 were fixed and A9 had changed. A3 to A9, A11 to A14, A15 (except the gray text), A17, and the host check in A16 have been fixed since. Everything else is still open.
+Reviewed on 2026-12-20, at commit `b8e7d43` plus the uncommitted files in the working tree. Checked again on 2026-12-26, at commit `bad2cd9`: A1 and A2 were fixed and A9 had changed. A3 to A14, A15 (except the gray text), A17, and the host check in A16 have been fixed since. Everything else is still open.
 
 ## Summary
 
@@ -27,7 +27,7 @@ Effort: S is a few lines, M is a larger change with tests.
 | A7 | Medium | Reject blank titles from the AI. **Fixed** | S |
 | A8 | Medium | Fix or remove `npm run dev`, which cannot reach the API. **Fixed** | S |
 | A9 | Medium | Remove the duplicated skills from the repository. **Fixed** | S |
-| A10 | Low | Make the chat's read and save of the board one transaction | S |
+| A10 | Low | Refuse saves based on an outdated board. **Fixed** | S |
 | A11 | Low | Make the start and stop scripts more reliable. **Fixed** | S |
 | A12 | Low | Update dependencies. **Fixed** | S |
 | A13 | Low | Correct outdated documentation. **Fixed** | S |
@@ -166,9 +166,11 @@ Found on 2026-12-26, when that live test failed.
 
 ### A10. The chat can overwrite a save made at the same moment
 
-**Where:** [chat.py:147-156](../backend/app/chat.py#L147-L156)
+**Status:** fixed, along with the wider "last save wins" problem between tabs.
 
-The board is loaded and saved over two connections. A save from another tab in between is lost, which was confirmed by forcing one there. The gap is only milliseconds, so this is unlikely. Do both in one `BEGIN IMMEDIATE` transaction. The wider "last save wins" limit between tabs is documented and reasonable for the MVP.
+**Problem:** the chat loads and saves the board in two steps. A save from another tab in between was lost.
+
+**Fix:** a save now names the board it replaces, and is refused if that is no longer the saved one. The website then shows an error and reloads the board. The first suggestion here, a single transaction, was not enough: the other tab's save would only have waited, and then overwritten the AI's change instead.
 
 ### A11. Start and stop scripts
 
@@ -233,9 +235,9 @@ Results are from 2026-12-27.
 
 | Check | Result |
 | --- | --- |
-| Server tests | 104 of 104 passed |
+| Server tests | 107 of 107 passed |
 | Website unit tests | 77 of 77 passed, covering 93% of lines |
-| Browser tests | 35 of 35 passed, in the container |
+| Browser tests | 36 of 36 passed, in the container |
 | ESLint and type check, `frontend` and `remotion` | Clean |
 | Ruff, `backend` | Clean |
 | Live AI tests | 6 of 6 passed |

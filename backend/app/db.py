@@ -63,10 +63,12 @@ def read_board(username: str) -> str:
     return data
 
 
-def write_board(username: str, board: str) -> None:
+def write_board(username: str, board: str, replaces: str) -> bool:
+    """Save the board, unless the saved one is no longer the one it replaces."""
     with connect() as connection:
-        connection.execute(
+        cursor = connection.execute(
             "UPDATE boards SET data = ?"
-            " WHERE user_id = (SELECT id FROM users WHERE username = ?)",
-            (board, username),
+            " WHERE user_id = (SELECT id FROM users WHERE username = ?) AND data = ?",
+            (board, username, replaces),
         )
+    return cursor.rowcount == 1

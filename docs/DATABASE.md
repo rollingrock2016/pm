@@ -46,7 +46,7 @@ SQLite does not check these rules; the backend enforces them.
 
 ## Why JSON
 
-The app always reads and saves a whole board, and sends a whole board to the AI. Storing it as one value avoids translating between tables and JSON. The cost is that SQL cannot easily search across cards, and that two saves at once would mean the last one wins. Neither matters for one user on one machine.
+The app always reads and saves a whole board, and sends a whole board to the AI. Storing it as one value avoids translating between tables and JSON. The cost is that SQL cannot easily search across cards, and that a save based on an outdated board must be refused, as it would undo the newer one. Neither matters for one user on one machine.
 
 ## Creation and storage
 

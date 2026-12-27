@@ -2,12 +2,12 @@ import logging
 import uuid
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app import ai, db
 from app.auth import CurrentUser
-from app.board import COLUMN_IDS, Board, Card, Title, load_board
+from app.board import COLUMN_IDS, Board, Card, Title, tag
 
 logger = logging.getLogger(__name__)
 
@@ -146,14 +146,18 @@ router = APIRouter(prefix="/api/chat")
 
 
 @router.post("")
-def chat(request: ChatRequest, username: CurrentUser) -> ChatResponse:
+def chat(
+    request: ChatRequest, username: CurrentUser, response: Response
+) -> ChatResponse:
     try:
-        answer = ask_ai(load_board(username), request)
+        board = Board.model_validate_json(db.read_board(username))
+        answer = ask_ai(board, request)
         if not answer.operations:
             return ChatResponse(reply=answer.reply, board=None)
 
         # Loaded again, as it may have changed while the AI was replying.
-        board = load_board(username)
+        saved = db.read_board(username)
+        board = Board.model_validate_json(saved)
         before = board.model_copy(deep=True)
         for operation in answer.operations:
             apply(operation, board)
@@ -164,11 +168,18 @@ def chat(request: ChatRequest, username: CurrentUser) -> ChatResponse:
                 " Please try again.",
                 answer.model_dump_json(),
             )
+
+        # Saved only once every operation has worked.
+        data = board.model_dump_json()
+        if not db.write_board(username, data, replaces=saved):
+            raise ai.AIError(
+                "The board was changed at the same moment, so the AI's change was not"
+                " saved. Please try again.",
+            )
     except ai.AIError as error:
         # %r keeps the detail on one line.
         logger.warning("AI chat failed: %s %r", error, error.detail[:1000])
         raise HTTPException(502, str(error)) from error
 
-    # Saved only once every operation has worked.
-    db.write_board(username, board.model_dump_json())
+    response.headers["ETag"] = tag(data)
     return ChatResponse(reply=answer.reply, board=board)

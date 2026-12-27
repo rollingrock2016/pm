@@ -53,6 +53,25 @@ def delete_all_cards(board):
         column["cardIds"] = []
 
 
+def test_refuses_a_save_based_on_an_outdated_board(logged_in, board):
+    tag = logged_in.get("/api/board").headers["etag"]
+    rename_column(board)
+    first = logged_in.put("/api/board", json=board, headers={"If-Match": tag})
+    assert first.status_code == 204
+
+    edited = {**board, "columns": [*board["columns"]]}
+    edited["columns"][0] = {**board["columns"][0], "title": "Outdated"}
+    response = logged_in.put("/api/board", json=edited, headers={"If-Match": tag})
+    assert response.status_code == 409
+    assert logged_in.get("/api/board").json() == board
+
+    # The first save returned the tag to use for the next one.
+    response = logged_in.put(
+        "/api/board", json=edited, headers={"If-Match": first.headers["etag"]}
+    )
+    assert response.status_code == 204
+
+
 @pytest.mark.parametrize(
     "change",
     [

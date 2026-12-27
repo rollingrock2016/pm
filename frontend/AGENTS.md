@@ -8,7 +8,7 @@ A Next.js 16 (App Router) / React 19 / TypeScript / Tailwind 4 Kanban app. It is
 - `src/app/page.tsx` - the only route; renders `App`.
 - `src/app/globals.css` - Tailwind import and the color scheme as CSS variables. Use these variables rather than hardcoding colors.
 - `src/lib/kanban.ts` - board types and pure helpers (`moveCard`, `findArrowTarget`, `createId`).
-- `src/lib/api.ts` - calls to the backend. A 401 resolves to null (or false for `saveBoard`); other failures throw, as an `ApiError` if the server replied.
+- `src/lib/api.ts` - calls to the backend. A 401 resolves to null (or false for `saveBoard`); other failures throw, as an `ApiError` if the server replied. It keeps the saved board's `ETag`, and sends it with each save, so the server can refuse one based on an outdated board.
 - `src/lib/useBoard.ts` - loads the board, and saves the whole board after each change. Saves run one at a time. A failed save reloads the saved board, ignoring changes meanwhile. `waitForSaves` resolves to whether the save worked; if not, `KanbanBoard` does not log out or send the chat message.
 - `src/components/` - UI components, below.
 - `src/test/` - Vitest setup and the board used in tests.

@@ -1,6 +1,7 @@
+import hashlib
 from typing import Annotated, Self
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Header, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
 
 from app import db
@@ -46,18 +47,33 @@ class Board(BaseModel):
         return self
 
 
-def load_board(username: str) -> Board:
-    return Board.model_validate_json(db.read_board(username))
+def tag(data: str) -> str:
+    """The ETag of a saved board. It changes whenever the board does."""
+    return f'"{hashlib.sha256(data.encode()).hexdigest()}"'
 
 
 router = APIRouter(prefix="/api/board")
 
 
 @router.get("")
-def get_board(username: CurrentUser) -> Board:
-    return load_board(username)
+def get_board(username: CurrentUser, response: Response) -> Board:
+    data = db.read_board(username)
+    response.headers["ETag"] = tag(data)
+    return Board.model_validate_json(data)
 
 
 @router.put("", status_code=204)
-def put_board(board: Board, username: CurrentUser) -> None:
-    db.write_board(username, board.model_dump_json())
+def put_board(
+    board: Board,
+    username: CurrentUser,
+    response: Response,
+    if_match: Annotated[str | None, Header()] = None,
+) -> None:
+    saved = db.read_board(username)
+    data = board.model_dump_json()
+    # The website sends the tag of the board it changed. If that is no longer the
+    # saved one, as when another tab has saved, this would undo the other change.
+    is_outdated = if_match is not None and if_match != tag(saved)
+    if is_outdated or not db.write_board(username, data, replaces=saved):
+        raise HTTPException(409, "The board was changed somewhere else.")
+    response.headers["ETag"] = tag(data)

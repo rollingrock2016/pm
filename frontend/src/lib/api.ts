@@ -7,6 +7,10 @@ export type ChatMessage = { role: "user" | "assistant"; content: string };
 // An error whose message is safe to show to the user, such as one from the server.
 export class ApiError extends Error {}
 
+// Identifies the saved board that this page last loaded or saved. Sent with each
+// save, so that the server can refuse one that would undo a change made elsewhere.
+let boardTag: string | null = null;
+
 // Resolves to null on a 401. Throws an ApiError if the server returns any other
 // error, or a TypeError if it cannot be reached.
 const request = async (path: string, init?: RequestInit) => {
@@ -20,6 +24,7 @@ const request = async (path: string, init?: RequestInit) => {
       typeof body?.detail === "string" ? body.detail : "Something went wrong."
     );
   }
+  boardTag = response.headers.get("ETag") ?? boardTag;
   return response;
 };
 
@@ -49,7 +54,10 @@ export const getBoard = async (): Promise<BoardData | null> =>
 export const saveBoard = async (board: BoardData): Promise<boolean> =>
   (await request("/board", {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(boardTag && { "If-Match": boardTag }),
+    },
     body: JSON.stringify(board),
   })) !== null;
 
