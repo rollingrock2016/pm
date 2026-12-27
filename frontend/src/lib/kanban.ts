@@ -15,15 +15,9 @@ export type BoardData = {
   cards: Record<string, Card>;
 };
 
-const isColumnId = (columns: Column[], id: string) =>
-  columns.some((column) => column.id === id);
-
-const findColumnId = (columns: Column[], id: string) => {
-  if (isColumnId(columns, id)) {
-    return id;
-  }
-  return columns.find((column) => column.cardIds.includes(id))?.id;
-};
+// The column with this id, or the one holding the card with this id.
+const findColumn = (columns: Column[], id: string) =>
+  columns.find((column) => column.id === id || column.cardIds.includes(id));
 
 export const moveCard = (
   columns: Column[],
@@ -32,79 +26,29 @@ export const moveCard = (
   // Between columns, whether to place the card after the one it is dropped on.
   isAfter = false
 ): Column[] => {
-  const activeColumnId = findColumnId(columns, activeId);
-  const overColumnId = findColumnId(columns, overId);
-
-  if (!activeColumnId || !overColumnId) {
+  const from = findColumn(columns, activeId);
+  const to = findColumn(columns, overId);
+  if (!from || !to || activeId === overId) {
     return columns;
   }
 
-  const activeColumn = columns.find((column) => column.id === activeColumnId);
-  const overColumn = columns.find((column) => column.id === overColumnId);
-
-  if (!activeColumn || !overColumn) {
-    return columns;
-  }
-
-  const isOverColumn = isColumnId(columns, overId);
-
-  if (activeColumnId === overColumnId) {
-    if (isOverColumn) {
-      const nextCardIds = activeColumn.cardIds.filter(
-        (cardId) => cardId !== activeId
-      );
-      nextCardIds.push(activeId);
-      return columns.map((column) =>
-        column.id === activeColumnId
-          ? { ...column, cardIds: nextCardIds }
-          : column
-      );
-    }
-
-    const oldIndex = activeColumn.cardIds.indexOf(activeId);
-    const newIndex = activeColumn.cardIds.indexOf(overId);
-
-    if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) {
-      return columns;
-    }
-
-    const nextCardIds = [...activeColumn.cardIds];
-    nextCardIds.splice(oldIndex, 1);
-    nextCardIds.splice(newIndex, 0, activeId);
-
-    return columns.map((column) =>
-      column.id === activeColumnId
-        ? { ...column, cardIds: nextCardIds }
-        : column
-    );
-  }
-
-  const activeIndex = activeColumn.cardIds.indexOf(activeId);
-  if (activeIndex === -1) {
-    return columns;
-  }
-
-  const nextActiveCardIds = [...activeColumn.cardIds];
-  nextActiveCardIds.splice(activeIndex, 1);
-
-  const nextOverCardIds = [...overColumn.cardIds];
-  if (isOverColumn) {
-    nextOverCardIds.push(activeId);
-  } else {
-    const overIndex = overColumn.cardIds.indexOf(overId);
-    const insertIndex =
-      overIndex === -1 ? nextOverCardIds.length : overIndex + (isAfter ? 1 : 0);
-    nextOverCardIds.splice(insertIndex, 0, activeId);
-  }
+  // Taken before the card is removed, so within a column it goes after the card
+  // it is dropped on when moving down, and before it when moving up.
+  const overIndex = to.cardIds.indexOf(overId);
 
   return columns.map((column) => {
-    if (column.id === activeColumnId) {
-      return { ...column, cardIds: nextActiveCardIds };
+    if (column !== from && column !== to) {
+      return column;
     }
-    if (column.id === overColumnId) {
-      return { ...column, cardIds: nextOverCardIds };
+    const cardIds = column.cardIds.filter((id) => id !== activeId);
+    if (column === to) {
+      const index =
+        overIndex === -1
+          ? cardIds.length
+          : overIndex + (isAfter && from !== to ? 1 : 0);
+      cardIds.splice(index, 0, activeId);
     }
-    return column;
+    return { ...column, cardIds };
   });
 };
 
@@ -115,15 +59,15 @@ export const findArrowTarget = (
   fromId: string,
   key: string
 ): string | undefined => {
-  const columnId = findColumnId(columns, fromId);
-  const columnIndex = columns.findIndex((column) => column.id === columnId);
-  const cardIndex = columns[columnIndex].cardIds.indexOf(fromId);
+  const column = findColumn(columns, fromId)!;
+  const cardIndex = column.cardIds.indexOf(fromId);
 
   if (key === "ArrowUp" || key === "ArrowDown") {
-    return columns[columnIndex].cardIds[cardIndex + (key === "ArrowUp" ? -1 : 1)];
+    return column.cardIds[cardIndex + (key === "ArrowUp" ? -1 : 1)];
   }
   if (key === "ArrowLeft" || key === "ArrowRight") {
-    const next = columns[columnIndex + (key === "ArrowLeft" ? -1 : 1)];
+    const next =
+      columns[columns.indexOf(column) + (key === "ArrowLeft" ? -1 : 1)];
     return next?.cardIds[Math.max(cardIndex, 0)] ?? next?.cardIds.at(-1) ?? next?.id;
   }
 };

@@ -88,12 +88,26 @@ describe("cards", () => {
     expect(lastSave().cards[id]).toEqual({ id, title: "New", details: "Notes" });
   });
 
+  it("saves a card without details as it is, and says so on screen", async () => {
+    await renderBoard();
+    await userEvent.click(column().getByRole("button", { name: "Add a card" }));
+    await userEvent.type(screen.getByPlaceholderText("Card title"), "New");
+    await clickButton("Add card");
+
+    expect(column().getByText("No details yet.")).toBeInTheDocument();
+    const id = lastSave().columns[0].cardIds[2];
+    expect(lastSave().cards[id].details).toBe("");
+
+    await clickButton("Edit New");
+    expect(screen.getByLabelText("Details")).toHaveValue("");
+  });
+
   it("deletes only the chosen card", async () => {
     await renderBoard();
     await clickButton("Delete First");
 
     expect(screen.queryByText("First")).not.toBeInTheDocument();
-    expect(column().getByText("1 cards")).toBeInTheDocument();
+    expect(column().getByText("1 card")).toBeInTheDocument();
     expect(lastSave().columns[0].cardIds).toEqual(["card-2"]);
     expect(Object.keys(lastSave().cards)).toEqual(["card-2", "card-3"]);
   });

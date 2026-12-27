@@ -1,6 +1,6 @@
 # Code review
 
-Reviewed on 2026-12-20, at commit `b8e7d43` plus the uncommitted files in the working tree. Checked again on 2026-12-26, at commit `bad2cd9`: A1 and A2 were fixed and A9 had changed. A3 to A9, A11, A13, A17, the CI in A14, and the host check in A16 have been fixed since. Everything else is still open.
+Reviewed on 2026-12-20, at commit `b8e7d43` plus the uncommitted files in the working tree. Checked again on 2026-12-26, at commit `bad2cd9`: A1 and A2 were fixed and A9 had changed. A3 to A9, A11, A13, A15 (except the gray text), A17, the CI in A14, and the host check in A16 have been fixed since. Everything else is still open.
 
 ## Summary
 
@@ -32,7 +32,7 @@ Effort: S is a few lines, M is a larger change with tests.
 | A12 | Low | Update dependencies | S |
 | A13 | Low | Correct outdated documentation. **Fixed** | S |
 | A14 | Low | Add the missing tests. **CI is done** | M |
-| A15 | Low | Small cleanups | S |
+| A15 | Low | Small cleanups. **Fixed**, except the gray text | S |
 | A17 | Medium | Handle AI moves that name the wrong column. **Fixed** | S |
 | A16 | Before wider use | Harden login and the server | M |
 
@@ -166,7 +166,7 @@ Found on 2026-12-26, when that live test failed.
 
 ### A10. The chat can overwrite a save made at the same moment
 
-**Where:** [chat.py:151-160](../backend/app/chat.py#L151-L160)
+**Where:** [chat.py:147-156](../backend/app/chat.py#L147-L156)
 
 The board is loaded and saved over two connections. A save from another tab in between is lost, which was confirmed by forcing one there. The gap is only milliseconds, so this is unlikely. Do both in one `BEGIN IMMEDIATE` transaction. The wider "last save wins" limit between tabs is documented and reasonable for the MVP.
 
@@ -193,14 +193,16 @@ The board is loaded and saved over two connections. A save from another tab in b
 
 ### A15. Small cleanups
 
-- A card added without details is saved with the text "No details yet." ([KanbanBoard.tsx:158](../frontend/src/components/KanbanBoard.tsx#L158)). It then appears in the edit form and is sent to the AI. Save an empty string, and show the placeholder only on screen.
-- A column with one card says "1 cards" ([KanbanColumn.tsx:51](../frontend/src/components/KanbanColumn.tsx#L51)).
-- The column title field has no visible focus style ([KanbanColumn.tsx:63](../frontend/src/components/KanbanColumn.tsx#L63)).
-- The gray `#888888` on white has a contrast of about 3.5:1, below the 4.5:1 accessibility guideline for small text. It is a project color, so this is a design decision.
-- `moveCard` has checks that can never be true ([kanban.ts:45-47](../frontend/src/lib/kanban.ts#L45-L47), [82-85](../frontend/src/lib/kanban.ts#L82-L85)), and its same-column and cross-column branches could be merged.
-- `chat.load_board` and `board.get_board` contain the same line. Share one function.
-- The five SVG files in `frontend/public` are unused Next.js defaults. Delete them.
-- `test` and `test:unit` in `package.json` are the same command.
+**Status:** fixed, except for the gray text, which is a design decision.
+
+- A card added without details is now saved with empty details. "No details yet." is only shown on screen.
+- A column with one card says "1 card".
+- The column title field is underlined in blue while it is being edited.
+- `moveCard` has one path for all moves, without the checks that could never be true. It gave the same result as the old code for every move on 100 generated boards.
+- `board.load_board` is shared by the board and chat routes.
+- The five unused SVG files, and the duplicate `test` script, are deleted.
+
+**Open:** the gray `#888888` on white has a contrast of about 3.5:1, below the 4.5:1 accessibility guideline for small text. It is a project color.
 
 ### A16. Before anyone else uses it
 
@@ -229,7 +231,7 @@ Results are from 2026-12-26.
 | Check | Result |
 | --- | --- |
 | Server tests | 104 of 104 passed |
-| Website unit tests | 76 of 76 passed, covering 93% of lines |
+| Website unit tests | 77 of 77 passed, covering 92% of lines |
 | Browser tests | 34 of 34 passed, in the container |
 | ESLint and type check, `frontend` and `remotion` | Clean |
 | Live AI tests | 6 of 6 passed, on 2026-12-27, after the A17 fix |

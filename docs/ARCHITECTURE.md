@@ -372,7 +372,7 @@ There are several kinds, as each finds different problems. The results are from 
 
 | Kind | What it checks | Tool | Result |
 | --- | --- | --- | --- |
-| Website unit tests | Components and logic, with a pretend server | Vitest | 76 of 76 passed, covering 93% of lines |
+| Website unit tests | Components and logic, with a pretend server | Vitest | 77 of 77 passed, covering 92% of lines |
 | Server tests | Routes, rules, and the database, with a pretend AI | pytest | 104 of 104 passed |
 | End-to-end tests | The whole app in a real browser, with pretend AI replies | Playwright | 34 of 34 passed |
 | Live AI tests | The real AI | pytest | 6 of 6 passed |

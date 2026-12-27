@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app import ai, db
 from app.auth import CurrentUser
-from app.board import COLUMN_IDS, Board, Card, Title
+from app.board import COLUMN_IDS, Board, Card, Title, load_board
 
 logger = logging.getLogger(__name__)
 
@@ -140,10 +140,6 @@ def apply(operation: Operation, board: Board) -> None:
         if card_id in column.cardIds:
             column.cardIds.remove(card_id)
     target.cardIds.append(card_id)
-
-
-def load_board(username: str) -> Board:
-    return Board.model_validate_json(db.read_board(username))
 
 
 router = APIRouter(prefix="/api/chat")

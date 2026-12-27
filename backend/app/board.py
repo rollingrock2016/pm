@@ -46,12 +46,16 @@ class Board(BaseModel):
         return self
 
 
+def load_board(username: str) -> Board:
+    return Board.model_validate_json(db.read_board(username))
+
+
 router = APIRouter(prefix="/api/board")
 
 
 @router.get("")
 def get_board(username: CurrentUser) -> Board:
-    return Board.model_validate_json(db.read_board(username))
+    return load_board(username)
 
 
 @router.put("", status_code=204)
