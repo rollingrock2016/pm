@@ -72,8 +72,8 @@ Versions are those installed when the MVP was completed. The exact ones are reco
 
 | Technology | Version | Job here |
 | --- | --- | --- |
-| FastAPI | 0.166 | Receives requests and sends each one to the right function |
-| Uvicorn | 0.56 | The web server program that runs FastAPI |
+| FastAPI | 0.169 | Receives requests and sends each one to the right function |
+| Uvicorn | 0.58 | The web server program that runs FastAPI |
 | Pydantic | 2.14 | Checks that incoming data, and AI replies, have the right shape |
 | SQLite | Comes with Python | The database, held in a single file |
 | httpx2 | 2.18 | Sends requests to the AI service |
@@ -94,7 +94,7 @@ Versions are those installed when the MVP was completed. The exact ones are reco
 | uv | | Installs Python and the server's libraries |
 | Vitest | 5.1 | Tests the website's code |
 | Testing Library and jsdom | 16.3, 31.0 | Let Vitest use components without a real browser |
-| Playwright | 1.65 | Tests the whole app in a real browser |
+| Playwright | 1.66 | Tests the whole app in a real browser |
 | pytest | 9.2 | Tests the server |
 | ESLint | 9.39 | Finds likely mistakes in the website's code |
 | Git and GitHub | | Record every change, and store the code online |
@@ -368,11 +368,11 @@ To see changes to the website as you save them, run the API and the website's de
 
 ### Tests
 
-There are several kinds, as each finds different problems. The results are from 2026-12-26.
+There are several kinds, as each finds different problems. The results are from 2026-12-27.
 
 | Kind | What it checks | Tool | Result |
 | --- | --- | --- | --- |
-| Website unit tests | Components and logic, with a pretend server | Vitest | 77 of 77 passed, covering 92% of lines |
+| Website unit tests | Components and logic, with a pretend server | Vitest | 77 of 77 passed, covering 93% of lines |
 | Server tests | Routes, rules, and the database, with a pretend AI | pytest | 104 of 104 passed |
 | End-to-end tests | The whole app in a real browser, with pretend AI replies | Playwright | 34 of 34 passed |
 | Live AI tests | The real AI | pytest | 6 of 6 passed |

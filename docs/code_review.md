@@ -1,6 +1,6 @@
 # Code review
 
-Reviewed on 2026-12-20, at commit `b8e7d43` plus the uncommitted files in the working tree. Checked again on 2026-12-26, at commit `bad2cd9`: A1 and A2 were fixed and A9 had changed. A3 to A9, A11, A13, A15 (except the gray text), A17, the CI in A14, and the host check in A16 have been fixed since. Everything else is still open.
+Reviewed on 2026-12-20, at commit `b8e7d43` plus the uncommitted files in the working tree. Checked again on 2026-12-26, at commit `bad2cd9`: A1 and A2 were fixed and A9 had changed. A3 to A9, A11 to A13, A15 (except the gray text), A17, the CI in A14, and the host check in A16 have been fixed since. Everything else is still open.
 
 ## Summary
 
@@ -29,7 +29,7 @@ Effort: S is a few lines, M is a larger change with tests.
 | A9 | Medium | Remove the duplicated skills from the repository. **Fixed** | S |
 | A10 | Low | Make the chat's read and save of the board one transaction | S |
 | A11 | Low | Make the start and stop scripts more reliable. **Fixed** | S |
-| A12 | Low | Update dependencies | S |
+| A12 | Low | Update dependencies. **Fixed** | S |
 | A13 | Low | Correct outdated documentation. **Fixed** | S |
 | A14 | Low | Add the missing tests. **CI is done** | M |
 | A15 | Low | Small cleanups. **Fixed**, except the gray text | S |
@@ -176,10 +176,10 @@ The board is loaded and saved over two connections. A save from another tab in b
 
 ### A12. Dependencies
 
-- `npm audit` reports one moderate issue in `frontend`, in `semver`, which only the development tools use. `npm audit fix` resolves it.
-- It reports five moderate issues in `remotion`, through `@remotion/cli`. The suggested fix is a breaking change.
-- `next` and `eslint-config-next` are at 16.5.1, with 16.5.3 available. Playwright, jsdom, the Vite React plugin, and some type packages also have minor updates.
-- Holding TypeScript at 6.0 and ESLint at 9 is deliberate and documented.
+**Status:** fixed on 2026-12-27. Every package in `frontend`, `backend`, and `remotion` was updated, except those held back below, and `npm audit` reports nothing.
+
+- Holding TypeScript at 6.0 and ESLint at 9 in `frontend` is deliberate and documented.
+- In `remotion`, `@types/react`, `@types/web`, ESLint, Prettier, and TypeScript are still at the exact versions set there. They are only used in development, and work.
 
 ### A13. Documentation
 
@@ -226,15 +226,15 @@ These are acceptable now, because the app is limited to this computer and has on
 
 ## How this was checked
 
-Results are from 2026-12-26.
+Results are from 2026-12-27.
 
 | Check | Result |
 | --- | --- |
 | Server tests | 104 of 104 passed |
-| Website unit tests | 77 of 77 passed, covering 92% of lines |
+| Website unit tests | 77 of 77 passed, covering 93% of lines |
 | Browser tests | 34 of 34 passed, in the container |
 | ESLint and type check, `frontend` and `remotion` | Clean |
-| Live AI tests | 6 of 6 passed, on 2026-12-27, after the A17 fix |
+| Live AI tests | 6 of 6 passed |
 
 In the first review, all the app's source, tests, scripts, and configuration were read. Problems described as confirmed or reproduced were triggered then, against a separate server with a temporary database and a fake AI. A11 comes from reading the scripts, not from running them. The second check read the code behind each open action and found it unchanged, but did not reproduce the problems again.
 

@@ -114,8 +114,8 @@ export const Backend: React.FC = () => (
           columns={2}
           stagger={0.6}
           items={[
-            { title: "FastAPI", meta: "0.166", body: "Sends each request to the right function", color: C.purpleLight },
-            { title: "Uvicorn", meta: "0.56", body: "The web server that runs FastAPI", color: C.purpleLight },
+            { title: "FastAPI", meta: "0.169", body: "Sends each request to the right function", color: C.purpleLight },
+            { title: "Uvicorn", meta: "0.58", body: "The web server that runs FastAPI", color: C.purpleLight },
             { title: "Pydantic", meta: "2.14", body: "Checks the shape of data, and AI replies", color: C.purpleLight },
             { title: "uv", body: "Installs Python and its libraries", color: C.purpleLight },
           ]}
@@ -189,7 +189,7 @@ export const Tools: React.FC = () => (
         { title: "Node 26, npm", body: "Builds the website. Not needed once built", color: C.blue },
         { title: "Vitest", meta: "5.1", body: "Tests components, with a pretend server", color: C.green },
         { title: "pytest", meta: "9.2", body: "Tests routes, rules and the database", color: C.green },
-        { title: "Playwright", meta: "1.65", body: "Tests the whole app in a real browser", color: C.green },
+        { title: "Playwright", meta: "1.66", body: "Tests the whole app in a real browser", color: C.green },
         { title: "Claude Code", body: "Built the app from docs/PLAN.md", color: C.purpleLight },
       ]}
     />

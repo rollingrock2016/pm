@@ -93,7 +93,7 @@ JSON is then highlighted yellow, with thin lines connecting it to the other five
 
 ### Scene 1.5: Backend stack (25 s, illustrated)
 
-**Visual.** A server outline. Cards: FastAPI 0.166, Uvicorn 0.56, Pydantic 2.14, httpx2 2.18, and uv as the package manager. A `CodeSnippet` of `backend/app/main.py`, highlighting the three `include_router` lines, then the final `app.mount("/", StaticFiles(...))`.
+**Visual.** A server outline. Cards: FastAPI 0.169, Uvicorn 0.58, Pydantic 2.14, httpx2 2.18, and uv as the package manager. A `CodeSnippet` of `backend/app/main.py`, highlighting the three `include_router` lines, then the final `app.mount("/", StaticFiles(...))`.
 
 **Narration.**
 > The server is FastAPI, a Python web framework, run by Uvicorn. Pydantic checks the shape of every piece of data coming in, including the AI's replies. And note the last line of main.py: the same server also serves the static website, so one process on one port does everything.
@@ -107,7 +107,7 @@ JSON is then highlighted yellow, with thin lines connecting it to the other five
 
 ### Scene 1.7: Developer tools (20 s, illustrated)
 
-**Visual.** A toolbelt row: Docker, uv, Node 26 and npm, Vitest 5.1, Playwright 1.65, pytest 9.2, ESLint 9.39, Git, Claude Code. Then a callout: "Node is only needed to build. The running app is Python only."
+**Visual.** A toolbelt row: Docker, uv, Node 26 and npm, Vitest 5.1, Playwright 1.66, pytest 9.2, ESLint 9.39, Git, Claude Code. Then a callout: "Node is only needed to build. The running app is Python only."
 
 **Narration.**
 > Around the app sits the tooling. Docker packages it, uv installs Python, npm builds the website. Three test tools cover three layers: Vitest for components, pytest for the server, and Playwright for the whole app in a real browser. The app itself was built with Claude Code, working from a written plan.
