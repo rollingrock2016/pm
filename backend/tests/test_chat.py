@@ -62,7 +62,7 @@ def edit(card_id="card-1", title=None, details=None):
 
 
 def move(card_id="card-1", column_id="col-review"):
-    return {"type": "move_card", "card_id": card_id, "column_id": column_id}
+    return {"type": "move_card", "card_id": card_id, "to_column_id": column_id}
 
 
 def test_reply_without_changes(logged_in, fake_ai):

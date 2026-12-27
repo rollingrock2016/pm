@@ -150,7 +150,7 @@ A failed save normally shows a message. In three cases, all reproduced, the chan
 
 ### A17. The AI sometimes says it moved a card, but did not
 
-**Status:** fixed, by telling the user. If the AI's operations leave the board as it was, the server returns an error. A move to the card's own column is ignored rather than rejected, so that "move everything to Done" still works when a card is already there. The model still makes the mistake, and a wrong move among several correct ones is not reported.
+**Status:** fixed, in two ways. First, the move's `column_id` is now `to_column_id`, as the old name did not say which column it meant. With the old name, 6 of 27 live tries at this move were wrong. With the new one, 0 of 31 were. Second, the user is told if it still happens. If the AI's operations leave the board as it was, the server returns an error. A move to the card's own column is ignored rather than rejected, so that "move everything to Done" still works when a card is already there. A wrong move among several correct ones is still not reported.
 
 **Where:** `test_move_using_the_history` in [test_ai_live.py](../backend/tests/test_ai_live.py), and `apply` in [chat.py](../backend/app/chat.py)
 
@@ -160,7 +160,7 @@ Found on 2026-12-26, when that live test failed.
 
 **Evidence:** The test was repeated 12 times, and this happened twice: once in six on `main`, and once in six with the changes made that day. So those changes are not the cause.
 
-**Fix:** Report it, so the user can try again. A clearer prompt, a clearer field name than `column_id`, or a different model may make it rarer. Measure each over many runs, as one pass proves little.
+**Fix:** Report it, so the user can try again, and use a clearer field name. Measure over many runs, as one pass proves little.
 
 ## Low priority
 
@@ -232,7 +232,7 @@ Results are from 2026-12-26.
 | Website unit tests | 76 of 76 passed, covering 93% of lines |
 | Browser tests | 34 of 34 passed, in the container |
 | ESLint and type check, `frontend` and `remotion` | Clean |
-| Live AI tests | 5 of 6 passed. The other fails now and then (A17) |
+| Live AI tests | 6 of 6 passed, on 2026-12-27, after the A17 fix |
 
 In the first review, all the app's source, tests, scripts, and configuration were read. Problems described as confirmed or reproduced were triggered then, against a separate server with a temporary database and a fake AI. A11 comes from reading the scripts, not from running them. The second check read the code behind each open action and found it unchanged, but did not reproduce the problems again.
 

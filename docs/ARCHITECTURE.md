@@ -296,6 +296,7 @@ Two things are never stored in the database:
 | AI returns operations, not a new board | It cannot delete or rename by mistake, and one bad reply cannot corrupt the board | It can only do what we define |
 | No delete, rename, or reorder operations | Deleting cannot be undone, and the requirements ask only for create, edit, and move | The user does these by hand |
 | AI changes saved without approval | Keeps chatting quick | There is no undo |
+| A move's column is called `to_column_id`, not `column_id` | With the old name, the AI often gave the column the card was already in: 6 of 27 live tries were wrong. With the new one, 0 of 31 were | Measured on one request and one model, so check again if the model changes |
 | An error if the AI's operations change nothing | The AI can say it moved a card, but name the column it was already in | Asking for something already done can also give the error |
 | All operations, or none | The board never ends up half changed | One bad operation cancels the good ones |
 | Board loaded again after the AI replies | Changes saved meanwhile, such as from another tab, are kept | One extra read |
@@ -374,7 +375,7 @@ There are several kinds, as each finds different problems. The results are from 
 | Website unit tests | Components and logic, with a pretend server | Vitest | 76 of 76 passed, covering 93% of lines |
 | Server tests | Routes, rules, and the database, with a pretend AI | pytest | 104 of 104 passed |
 | End-to-end tests | The whole app in a real browser, with pretend AI replies | Playwright | 34 of 34 passed |
-| Live AI tests | The real AI | pytest | 5 of 6 passed. The move test fails now and then: see [Known limits](#known-limits) |
+| Live AI tests | The real AI | pytest | 6 of 6 passed |
 
 Besides Docker, the tests need Node.js and uv.
 
@@ -418,7 +419,7 @@ The project began as a website-only demo board that saved nothing. It became a f
 
 ## Known limits
 
-- **Wrong claims:** the AI can say it did something without listing the right operation. In repeated live tests, about one move in six named the card's own column. The user is told if nothing changed at all, but not if the AI lists no operation, or if only some of several changes are wrong.
+- **Wrong claims:** the AI can say it did something without listing the right operation. It used to name the wrong column in about one move in five, until a field was renamed (see [Decisions](#decisions)). The user is told if nothing changed at all, but not if the AI lists no operation, or if only some of several changes are wrong.
 - **Dropped connections:** if the connection drops after the AI's changes are saved but before the reply arrives, the website still shows the old board. Saving another change before refreshing would overwrite the AI's.
 - **Open edits:** if the AI changes or moves a card while its edit form is open, the form closes and its unsaved text is lost. This stops a save from undoing the AI's change.
 - **Instructions in cards:** card text is sent to the AI, so a card could contain instructions that influence it. The operation limits cap the damage.

@@ -52,7 +52,8 @@ class EditCard(Strict):
 class MoveCard(Strict):
     type: Literal["move_card"]
     card_id: str
-    column_id: ColumnId
+    # Called just column_id, the AI sometimes gave the column the card was in.
+    to_column_id: ColumnId
 
 
 Operation = CreateCard | EditCard | MoveCard
@@ -126,7 +127,12 @@ def apply(operation: Operation, board: Board) -> None:
             card.details = operation.details
         return
 
-    target = next(c for c in board.columns if c.id == operation.column_id)
+    column_id = (
+        operation.to_column_id
+        if isinstance(operation, MoveCard)
+        else operation.column_id
+    )
+    target = next(c for c in board.columns if c.id == column_id)
     # Already there. Moving it to the end would be a change nobody asked for.
     if card_id in target.cardIds:
         return
