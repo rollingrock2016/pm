@@ -7,7 +7,7 @@ pytestmark = pytest.mark.live
 
 def ask(client, message, history=()):
     response = client.post(
-        "/api/chat", json={"message": message, "history": list(history)}
+        "/api/boards/1/chat", json={"message": message, "history": list(history)}
     )
     assert response.status_code == 200, response.text
     return response.json()
@@ -31,7 +31,7 @@ def test_create(logged_in):
 
 
 def test_edit(logged_in):
-    before = logged_in.get("/api/board").json()
+    before = logged_in.get("/api/boards/1/content").json()
     board = ask(logged_in, "Rename the card 'Gather customer signals' to 'Listen'")[
         "board"
     ]
@@ -50,3 +50,24 @@ def test_move_using_the_history(logged_in):
 
 def test_delete_is_refused(logged_in):
     assert ask(logged_in, "Delete the card 'Design card layout'")["board"] is None
+
+
+def test_due_date_and_priority(logged_in):
+    response = logged_in.post(
+        "/api/boards/1/chat",
+        json={
+            "message": "Make 'Align roadmap themes' high priority, due this Friday",
+            "today": "2027-01-04",
+        },
+    )
+    assert response.status_code == 200, response.text
+    card = response.json()["board"]["cards"]["card-1"]
+    assert (card["priority"], card["dueDate"]) == ("high", "2027-01-08")
+    assert card["title"] == "Align roadmap themes"
+
+
+def test_clear_and_assign(logged_in):
+    board = ask(logged_in, "Assign 'Gather customer signals' to me")["board"]
+    assert board["cards"]["card-2"]["assignee"] == "user"
+    board = ask(logged_in, "Unassign 'Gather customer signals'")["board"]
+    assert board["cards"]["card-2"]["assignee"] is None

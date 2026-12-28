@@ -1,36 +1,25 @@
 import { useState, type FormEvent } from "react";
-import { login, type User } from "@/lib/api";
+import { AccountFields } from "@/components/AccountFields";
+import { ErrorText } from "@/components/ErrorText";
+import { login, register, type User } from "@/lib/api";
+import { primaryButtonClass } from "@/lib/styles";
+import { useSubmit } from "@/lib/useSubmit";
 
 type LoginFormProps = {
   onLogin: (user: User) => void;
 };
 
-const labelClass =
-  "block text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gray-text)]";
-const inputClass =
-  "mt-2 w-full rounded-xl border border-[var(--stroke)] bg-white px-3 py-2 text-sm font-medium text-[var(--navy-dark)] outline-none transition focus:border-[var(--primary-blue)]";
-
 export const LoginForm = ({ onLogin }: LoginFormProps) => {
+  const [isNew, setIsNew] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { error, isBusy, submit } = useSubmit();
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    setError("");
-    setIsSubmitting(true);
-    try {
-      const user = await login(username, password);
-      if (user) {
-        onLogin(user);
-        return;
-      }
-      setError("Incorrect username or password.");
-    } catch {
-      setError("Could not reach the server. Please try again.");
-    }
-    setIsSubmitting(false);
+    submit(async () =>
+      onLogin(await (isNew ? register : login)(username, password))
+    );
   };
 
   return (
@@ -45,41 +34,30 @@ export const LoginForm = ({ onLogin }: LoginFormProps) => {
             Kanban Studio
           </h1>
           <p className="mt-2 text-sm text-[var(--gray-text)]">
-            Sign in to see your board.
+            {isNew ? "Create an account to get started." : "Sign in to see your boards."}
           </p>
         </div>
-        <label className={labelClass}>
-          Username
-          <input
-            value={username}
-            onChange={(event) => setUsername(event.target.value)}
-            className={inputClass}
-            autoComplete="username"
-            required
-          />
-        </label>
-        <label className={labelClass}>
-          Password
-          <input
-            type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            className={inputClass}
-            autoComplete="current-password"
-            required
-          />
-        </label>
-        {error && (
-          <p role="alert" className="text-sm font-medium text-red-700">
-            {error}
-          </p>
-        )}
+        <AccountFields
+          username={username}
+          password={password}
+          onUsernameChange={setUsername}
+          onPasswordChange={setPassword}
+          isNew={isNew}
+        />
+        <ErrorText message={error} />
         <button
           type="submit"
-          disabled={isSubmitting}
-          className="w-full rounded-full bg-[var(--secondary-purple)] px-4 py-3 text-xs font-semibold uppercase tracking-wide text-white transition hover:brightness-110 disabled:opacity-60"
+          disabled={isBusy}
+          className={`w-full py-3 ${primaryButtonClass}`}
         >
-          Sign in
+          {isNew ? "Create account" : "Sign in"}
+        </button>
+        <button
+          type="button"
+          onClick={() => setIsNew(!isNew)}
+          className="w-full text-sm font-semibold text-[var(--primary-blue)] hover:underline"
+        >
+          {isNew ? "I already have an account" : "I need an account"}
         </button>
       </form>
     </main>

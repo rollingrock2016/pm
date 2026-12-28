@@ -1,90 +1,82 @@
-import { useState } from "react";
 import clsx from "clsx";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import type { Card, Column } from "@/lib/kanban";
+import { EditableTitle } from "@/components/EditableTitle";
 import { KanbanCard } from "@/components/KanbanCard";
 import { NewCardForm } from "@/components/NewCardForm";
+import { isOverdue, type Card, type Column } from "@/lib/kanban";
 
 type KanbanColumnProps = {
+  // With only the cards to show.
   column: Column;
   cards: Card[];
-  onRename: (columnId: string, title: string) => void;
-  onAddCard: (columnId: string, title: string, details: string) => void;
-  onEditCard: (cardId: string, title: string, details: string) => void;
-  onDeleteCard: (columnId: string, cardId: string) => void;
+  // How many cards it has, including those hidden by the filter.
+  total: number;
+  today: string;
+  canEdit: boolean;
+  onRename: (title: string) => void;
+  onAddCard: (title: string, details: string) => void;
+  onOpenCard: (cardId: string) => void;
+  onDeleteCard: (cardId: string) => void;
 };
 
 export const KanbanColumn = ({
   column,
   cards,
+  total,
+  today,
+  canEdit,
   onRename,
   onAddCard,
-  onEditCard,
+  onOpenCard,
   onDeleteCard,
 }: KanbanColumnProps) => {
   const { setNodeRef, isOver } = useDroppable({ id: column.id });
-  const [draftTitle, setDraftTitle] = useState<string | null>(null);
-
-  const finishRename = () => {
-    const title = draftTitle?.trim();
-    if (title && title !== column.title) {
-      onRename(column.id, title);
-    }
-    setDraftTitle(null);
-  };
+  const isFiltered = cards.length < total;
 
   return (
     <section
       ref={setNodeRef}
       className={clsx(
-        "flex min-h-[520px] flex-col rounded-3xl border border-[var(--stroke)] bg-[var(--surface-strong)] p-4 shadow-[var(--shadow)] transition",
+        "flex min-h-[520px] min-w-0 flex-col rounded-3xl border border-[var(--stroke)] bg-[var(--surface-strong)] p-4 shadow-[var(--shadow)] transition",
         isOver && "ring-2 ring-[var(--accent-yellow)]"
       )}
       data-testid={`column-${column.id}`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="w-full">
-          <div className="flex items-center gap-3">
-            <div className="h-2 w-10 rounded-full bg-[var(--accent-yellow)]" />
-            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gray-text)]">
-              {cards.length} {cards.length === 1 ? "card" : "cards"}
-            </span>
-          </div>
-          <input
-            value={draftTitle ?? column.title}
-            onChange={(event) => setDraftTitle(event.target.value)}
-            onBlur={finishRename}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.currentTarget.blur();
-              }
-            }}
-            className="mt-3 w-full border-b-2 border-transparent bg-transparent font-display text-lg font-semibold text-[var(--navy-dark)] outline-none transition focus:border-[var(--primary-blue)]"
-            aria-label="Column title"
-          />
-        </div>
+      <div className="flex items-center gap-3">
+        <div className="h-2 w-10 rounded-full bg-[var(--accent-yellow)]" />
+        <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gray-text)]">
+          {isFiltered && `${cards.length} of `}
+          {total} {total === 1 ? "card" : "cards"}
+        </span>
       </div>
+      <EditableTitle
+        title={column.title}
+        label="Column title"
+        canEdit={canEdit}
+        onRename={onRename}
+        className="mt-3 text-lg"
+      />
       <div className="mt-4 flex flex-1 flex-col gap-3">
         <SortableContext items={column.cardIds} strategy={verticalListSortingStrategy}>
           {cards.map((card) => (
             <KanbanCard
               key={card.id}
               card={card}
-              onEdit={onEditCard}
-              onDelete={(cardId) => onDeleteCard(column.id, cardId)}
+              isOverdue={isOverdue(column.id, card, today)}
+              canEdit={canEdit}
+              onOpen={() => onOpenCard(card.id)}
+              onDelete={() => onDeleteCard(card.id)}
             />
           ))}
         </SortableContext>
         {cards.length === 0 && (
           <div className="flex flex-1 items-center justify-center rounded-2xl border border-dashed border-[var(--stroke)] px-3 py-6 text-center text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gray-text)]">
-            Drop a card here
+            {isFiltered ? "No matching cards" : canEdit ? "Drop a card here" : "No cards"}
           </div>
         )}
       </div>
-      <NewCardForm
-        onAdd={(title, details) => onAddCard(column.id, title, details)}
-      />
+      {canEdit && <NewCardForm onAdd={onAddCard} />}
     </section>
   );
 };

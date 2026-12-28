@@ -2,6 +2,8 @@
 
 Reviewed on 2026-12-20, at commit `b8e7d43` plus the uncommitted files in the working tree. Checked again on 2026-12-26, at commit `bad2cd9`: A1 and A2 were fixed and A9 had changed. A3 to A14, A15 (except the gray text), A17, and the host check in A16 have been fixed since. Everything else is still open.
 
+**Update, 2026-12-27:** this review covers the single-user MVP. Part 11 of [PLAN.md](PLAN.md) has since changed much of the code. Of A16, it added hashed passwords, a limit on login attempts, sessions that expire, and limits on the size of boards, messages, and chat history. The `Secure` cookie flag with HTTPS, and running the container as a non-root user, are still open. A2 and A10 now work differently: changes are merged rather than refused, so an open edit no longer closes.
+
 ## Summary
 
 The code is in good shape: small, clearly divided, well tested, and close to its documentation. Login is enforced on the server, SQL is parameterised, the API key stays out of Git and the image, and a bad AI reply cannot corrupt the board.

@@ -6,19 +6,20 @@ import {
   type KeyboardEvent,
 } from "react";
 import clsx from "clsx";
-import { ApiError, type ChatMessage } from "@/lib/api";
+import { ErrorText } from "@/components/ErrorText";
+import { errorMessage, type ChatMessage } from "@/lib/api";
 
 const EXAMPLES = [
   "What should I work on next?",
   "Add a card to Backlog to plan the team offsite",
-  "Move everything in Review to Done",
+  "Which cards are overdue?",
 ];
 
 type ChatSidebarProps = {
   isOpen: boolean;
   onClose: () => void;
-  // Resolves to the AI's reply, or null if the session has expired.
-  onSend: (message: string, history: ChatMessage[]) => Promise<string | null>;
+  // Resolves to the AI's reply.
+  onSend: (message: string, history: ChatMessage[]) => Promise<string>;
 };
 
 export const ChatSidebar = ({ isOpen, onClose, onSend }: ChatSidebarProps) => {
@@ -54,18 +55,12 @@ export const ChatSidebar = ({ isOpen, onClose, onSend }: ChatSidebarProps) => {
     setIsWaiting(true);
     try {
       const reply = await onSend(content, history);
-      if (reply !== null) {
-        setMessages([...withQuestion, { role: "assistant", content: reply }]);
-      }
+      setMessages([...withQuestion, { role: "assistant", content: reply }]);
     } catch (failure) {
       // Put the message back in the box, so it is easy to try again.
       setMessages(history);
       setDraft((current) => current || content);
-      setError(
-        failure instanceof ApiError
-          ? failure.message
-          : "Could not reach the server. Please try again."
-      );
+      setError(errorMessage(failure));
     }
     setIsWaiting(false);
   };
@@ -155,11 +150,7 @@ export const ChatSidebar = ({ isOpen, onClose, onSend }: ChatSidebarProps) => {
         onSubmit={handleSubmit}
         className="space-y-3 border-t border-[var(--stroke)] px-6 py-5"
       >
-        {error && (
-          <p role="alert" className="text-sm font-medium text-red-700">
-            {error}
-          </p>
-        )}
+        <ErrorText message={error} />
         <textarea
           ref={inputRef}
           value={draft}
@@ -167,6 +158,7 @@ export const ChatSidebar = ({ isOpen, onClose, onSend }: ChatSidebarProps) => {
           onKeyDown={handleKeyDown}
           aria-label="Message"
           placeholder="Ask about your board"
+          maxLength={4000}
           rows={2}
           className="w-full resize-none rounded-xl border border-[var(--stroke)] bg-white px-3 py-2 text-sm text-[var(--navy-dark)] outline-none transition focus:border-[var(--primary-blue)]"
         />

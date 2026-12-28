@@ -1,29 +1,15 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { expect, test, type Locator, type Page } from "@playwright/test";
-
-const demoBoard = JSON.parse(
-  readFileSync(
-    path.resolve(__dirname, "../../backend/app/demo_board.json"),
-    "utf-8"
-  )
-);
-
-const column = (page: Page, id: string) => page.getByTestId(`column-${id}`);
-const card = (page: Page, id: string) => page.getByTestId(`card-${id}`);
-const button = (page: Page, name: string) =>
-  page.getByRole("button", { name, exact: true });
-
-// Makes a change, waits for it to be saved, then reloads the page.
-const saveAndReload = async (page: Page, change: () => Promise<unknown>) => {
-  const saved = page.waitForResponse(
-    (response) => response.request().method() === "PUT"
-  );
-  await change();
-  expect((await saved).status()).toBe(204);
-  await page.reload();
-  await expect(column(page, "col-backlog")).toBeVisible();
-};
+import type { Locator, Page } from "@playwright/test";
+import {
+  button,
+  card,
+  column,
+  demoBoard,
+  expect,
+  save,
+  saveAndReload,
+  signIn,
+  test,
+} from "./helpers";
 
 const box = async (locator: Locator) => {
   const found = await locator.boundingBox();
@@ -55,13 +41,9 @@ const cardIds = (page: Page, columnId: string) =>
     .locator('[data-testid^="card-"]')
     .evaluateAll((cards) => cards.map((card) => card.dataset.testid?.slice(5)));
 
-test.beforeEach(async ({ page }) => {
-  await page.request.post("/api/login", {
-    data: { username: "user", password: "password" },
-  });
-  await page.request.put("/api/board", { data: demoBoard });
-  await page.goto("/");
-  await expect(column(page, "col-backlog")).toBeVisible();
+// Every test needs the board open.
+test.beforeEach(({ board }) => {
+  expect(board.id).toBeGreaterThan(0);
 });
 
 test("loads the kanban board without errors", async ({ page }) => {
@@ -72,7 +54,7 @@ test("loads the kanban board without errors", async ({ page }) => {
   });
   await page.reload();
 
-  await expect(page.getByRole("heading", { name: "Kanban Studio" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Launch" })).toBeAttached();
   await expect(page.locator('[data-testid^="column-"]')).toHaveCount(5);
   await expect(page.locator('[data-testid^="card-"]')).toHaveCount(8);
   expect(errors).toEqual([]);
@@ -109,14 +91,6 @@ test("edits a card", async ({ page }) => {
   await expect(card(page, "card-1").getByText("Edited details")).toBeVisible();
 });
 
-test("does not drag a card while it is being edited", async ({ page }) => {
-  await button(page, "Edit Align roadmap themes").click();
-  await dragToColumn(page, "card-1", "col-review");
-  await expect(
-    column(page, "col-backlog").getByLabel("Card title")
-  ).toHaveValue("Align roadmap themes");
-});
-
 test("renames a column", async ({ page }) => {
   const title = column(page, "col-backlog").getByLabel("Column title");
   await saveAndReload(page, async () => {
@@ -124,7 +98,6 @@ test("renames a column", async ({ page }) => {
     await title.press("Enter");
   });
   await expect(title).toHaveValue("Ideas");
-  await expect(page.locator("header").getByText("Ideas")).toBeVisible();
 });
 
 test("moves a card between columns", async ({ page }) => {
@@ -172,7 +145,7 @@ test("reorders cards within a column", async ({ page }) => {
 });
 
 test("does not move a card dropped outside the board", async ({ page }) => {
-  // The top right of the header, above the Done column.
+  // The top right of the page's header, above the Done column.
   const header = await box(page.locator("main > header"));
   await dragTo(page, "card-1", header.x + header.width - 20, header.y + 20);
   // Saves happen in order, so this one includes any move the drop made. It uses
@@ -244,12 +217,13 @@ for (const { cardId, moves, columnId, result } of [
 
 test("moves a tall card into another column, then an empty one, with the keyboard", async ({
   page,
+  board,
 }) => {
-  const board = structuredClone(demoBoard);
-  board.cards["card-1"].details = "Long details. ".repeat(40);
-  board.columns[1].cardIds = [];
-  delete board.cards["card-3"];
-  await page.request.put("/api/board", { data: board });
+  const changed = structuredClone(demoBoard);
+  changed.cards["card-1"].details = "Long details. ".repeat(40);
+  changed.columns[1].cardIds = [];
+  delete changed.cards["card-3"];
+  await board.save(changed);
   await page.reload();
 
   await saveAndReload(page, async () => {
@@ -324,19 +298,18 @@ test.describe("on a touch screen", () => {
   });
 });
 
-test("keeps changes after logging out and in", async ({ page }) => {
+test("keeps changes after logging out and in", async ({ page, board }) => {
   await button(page, "Delete Align roadmap themes").click();
   await button(page, "Log out").click();
-  await page.getByLabel("Username").fill("user");
-  await page.getByLabel("Password").fill("password");
-  await button(page, "Sign in").click();
+  await signIn(page, board.owner);
+  await page.getByRole("link", { name: "Launch" }).click();
 
   await expect(card(page, "card-2")).toBeVisible();
   await expect(card(page, "card-1")).toHaveCount(0);
 });
 
 test("undoes a change that cannot be saved", async ({ page }) => {
-  await page.route("**/api/board", (route) =>
+  await page.route("**/content", (route) =>
     route.request().method() === "PUT" ? route.abort() : route.continue()
   );
   await button(page, "Delete Align roadmap themes").click();
@@ -344,26 +317,25 @@ test("undoes a change that cannot be saved", async ({ page }) => {
   await expect(card(page, "card-1")).toBeVisible();
 });
 
-test("does not overwrite a change made in another tab", async ({ page }) => {
+test("keeps changes made in two tabs at once", async ({ page, board }) => {
   const other = await page.context().newPage();
-  await other.goto("/");
+  await other.goto(board.url);
   await expect(card(other, "card-1")).toBeVisible();
-  await saveAndReload(page, () => button(page, "Delete Align roadmap themes").click());
+  await save(page, () => button(page, "Delete Align roadmap themes").click());
 
+  // This tab still shows the deleted card, so its first save is refused.
   await button(other, "Delete Gather customer signals").click();
-  await expect(other.getByText("could not be saved")).toBeVisible();
   await expect(card(other, "card-1")).toHaveCount(0);
-  await expect(card(other, "card-2")).toBeVisible();
+  await expect(other.getByText("could not be saved")).toHaveCount(0);
 
-  // Now up to date, so it can save again.
-  await saveAndReload(other, () =>
-    button(other, "Delete Gather customer signals").click()
-  );
-  expect(await cardIds(other, "col-backlog")).toEqual([]);
+  // The first tab catches up without a refresh.
+  await expect(card(page, "card-2")).toHaveCount(0, { timeout: 20_000 });
+  await page.reload();
+  await expect(column(page, "col-backlog").getByText("0 cards")).toBeVisible();
 });
 
 test("does not log out when the last change cannot be saved", async ({ page }) => {
-  await page.route("**/api/board", async (route) => {
+  await page.route("**/content", async (route) => {
     if (route.request().method() !== "PUT") {
       return route.continue();
     }

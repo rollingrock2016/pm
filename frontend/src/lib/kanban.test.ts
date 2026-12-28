@@ -1,4 +1,20 @@
-import { createId, findArrowTarget, moveCard, type Column } from "@/lib/kanban";
+import {
+  addCard,
+  createId,
+  deleteCard,
+  dropCard,
+  editCard,
+  filterColumns,
+  findArrowTarget,
+  isOverdue,
+  listLabels,
+  moveCard,
+  NO_FILTER,
+  parseLabels,
+  renameColumn,
+  type Column,
+} from "@/lib/kanban";
+import { makeCard, testBoard } from "@/test/board";
 
 describe("moveCard", () => {
   const baseColumns: Column[] = [
@@ -96,4 +112,92 @@ describe("createId", () => {
     expect(new Set(ids).size).toBe(100);
     expect(ids.every((id) => id.startsWith("card-"))).toBe(true);
   });
+});
+
+describe("changes", () => {
+  const ids = (board: typeof testBoard, column: number) =>
+    board.columns[column].cardIds;
+
+  it("adds the same card each time it is applied", () => {
+    const change = addCard("col-done", "New", "Notes");
+    const [first, second] = [change(testBoard), change(testBoard)];
+    expect(first).toEqual(second);
+    const [id] = ids(first, 4);
+    expect(first.cards[id]).toEqual(makeCard(id, "New", { details: "Notes" }));
+  });
+
+  it("edits, renames, and deletes", () => {
+    const edited = editCard("card-1", { priority: "low" })(testBoard);
+    expect(edited.cards["card-1"]).toEqual(makeCard("card-1", "First", { priority: "low" }));
+    expect(renameColumn("col-done", "Shipped")(testBoard).columns[4].title).toBe("Shipped");
+    const deleted = deleteCard("card-1")(testBoard);
+    expect(ids(deleted, 0)).toEqual(["card-2"]);
+    expect(Object.keys(deleted.cards)).toEqual(["card-2", "card-3"]);
+  });
+
+  it("does nothing to a card that someone else has deleted", () => {
+    const board = deleteCard("card-1")(testBoard);
+    expect(editCard("card-1", { title: "Back" })(board)).toBe(board);
+    expect(deleteCard("card-1")(board)).toEqual(board);
+    expect(dropCard("card-1", "card-3", "col-review", false)(board)).toEqual(board);
+  });
+
+  it("drops a card at the end of the column if its target was deleted", () => {
+    const board = deleteCard("card-3")(testBoard);
+    const result = dropCard("card-1", "card-3", "col-review", false)(board);
+    expect(ids(result, 3)).toEqual(["card-1"]);
+  });
+});
+
+describe("isOverdue", () => {
+  it.each([
+    ["col-review", "2027-01-01", true],
+    ["col-review", "2027-01-02", false],
+    ["col-review", null, false],
+    ["col-done", "2027-01-01", false],
+  ])("in %s, due %s: %s", (columnId, dueDate, expected) => {
+    const card = makeCard("card-1", "First", { dueDate });
+    expect(isOverdue(columnId, card, "2027-01-02")).toBe(expected);
+  });
+});
+
+describe("filterColumns", () => {
+  const board = {
+    ...testBoard,
+    cards: {
+      "card-1": makeCard("card-1", "First", {
+        priority: "high",
+        assignee: "user",
+        labels: ["Launch"],
+        dueDate: "2027-01-01",
+      }),
+      "card-2": makeCard("card-2", "Second", { priority: "high", labels: ["Ads"] }),
+      "card-3": makeCard("card-3", "Third", { assignee: "user" }),
+    },
+  };
+
+  it.each([
+    [{}, ["card-1", "card-2", "card-3"]],
+    [{ text: " SECOND " }, ["card-2"]],
+    [{ text: "third details" }, ["card-3"]],
+    [{ text: "launch" }, ["card-1"]],
+    [{ priority: "high" }, ["card-1", "card-2"]],
+    [{ assignee: "user" }, ["card-1", "card-3"]],
+    [{ label: "Ads" }, ["card-2"]],
+    [{ isOverdue: true }, ["card-1"]],
+    [{ priority: "high", assignee: "user" }, ["card-1"]],
+    [{ text: "nothing" }, []],
+  ])("%j shows %j", (filter, expected) => {
+    const columns = filterColumns(board, { ...NO_FILTER, ...filter }, "2027-01-02");
+    expect(columns.flatMap((column) => column.cardIds)).toEqual(expected);
+  });
+
+  it("lists every label once", () => {
+    expect(listLabels(board)).toEqual(["Ads", "Launch"]);
+  });
+});
+
+it("reads labels from text", () => {
+  expect(parseLabels(" a, b c,,a, ")).toEqual(["a", "b c"]);
+  expect(parseLabels("")).toEqual([]);
 });

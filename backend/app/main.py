@@ -5,22 +5,25 @@ from fastapi import FastAPI
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app import auth, board, chat, db
+from app import auth, board, boards, chat, db, demo, users
 
 FRONTEND_DIR = Path(__file__).parents[2] / "frontend" / "out"
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    db.init()
+    db.migrate()
+    demo.create()
     yield
 
 
-app = FastAPI(title="Project Management MVP", lifespan=lifespan)
+app = FastAPI(title="Kanban Studio", lifespan=lifespan)
 # Otherwise a malicious website could point its own domain at this machine, and use
 # the app through the browser of anyone running it.
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 app.include_router(auth.router)
+app.include_router(users.router)
+app.include_router(boards.router)
 app.include_router(board.router)
 app.include_router(chat.router)
 

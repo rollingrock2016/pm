@@ -26,11 +26,11 @@ jobs:
       # The type check and the server tests need the build.
       - run: npm run build
       - run: npx tsc --noEmit
-      - run: npm run test:unit
+      - run: npm run test:coverage
       - run: uv run --locked ruff check
         working-directory: backend
       # Leaves out the live AI tests, so no API key is needed.
-      - run: uv run --locked pytest
+      - run: uv run --locked pytest --cov
         working-directory: backend
       - run: npx playwright install --with-deps chromium
       # The github reporter shows which test failed without opening the log.

@@ -1,32 +1,18 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { expect, test, type Page, type Route } from "@playwright/test";
-
-const demoBoard = JSON.parse(
-  readFileSync(
-    path.resolve(__dirname, "../../backend/app/demo_board.json"),
-    "utf-8"
-  )
-);
-
-const column = (page: Page, id: string) => page.getByTestId(`column-${id}`);
+import type { Page, Route } from "@playwright/test";
+import { button, column, demoBoard, expect, test } from "./helpers";
 
 // Replaces the AI with a fake.
 const mockChat = (page: Page, handle: (route: Route) => Promise<void>) =>
-  page.route("**/api/chat", handle);
+  page.route("**/chat", handle);
 
 const ask = async (page: Page, message: string) => {
   await page.getByLabel("Message").fill(message);
   await page.getByLabel("Message").press("Enter");
 };
 
-test.beforeEach(async ({ page }) => {
-  await page.request.post("/api/login", {
-    data: { username: "user", password: "password" },
-  });
-  await page.request.put("/api/board", { data: demoBoard });
-  await page.goto("/");
-  await page.getByRole("button", { name: "Ask AI" }).click();
+test.beforeEach(async ({ page, board }) => {
+  expect(board.id).toBeGreaterThan(0);
+  await button(page, "Ask AI").click();
 });
 
 test("chats, and sends the conversation each time", async ({ page }) => {
@@ -41,10 +27,12 @@ test("chats, and sends the conversation each time", async ({ page }) => {
   await ask(page, "Two");
   await expect(page.getByText("Reply 2")).toBeVisible();
 
+  const today = expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/);
   expect(requests).toEqual([
-    { message: "One", history: [] },
+    { message: "One", history: [], today },
     {
       message: "Two",
+      today,
       history: [
         { role: "user", content: "One" },
         { role: "assistant", content: "Reply 1" },
@@ -66,7 +54,7 @@ test("locks the board while waiting, then shows the AI's changes", async ({ page
   const { promise: released, resolve: release } = Promise.withResolvers<void>();
   await mockChat(page, async (route) => {
     await released;
-    await route.fulfill({ json: { reply: "Moved it.", board } });
+    await route.fulfill({ json: { reply: "Moved it.", board }, headers: { ETag: "tag" } });
   });
 
   await ask(page, "Move it");
@@ -80,23 +68,9 @@ test("locks the board while waiting, then shows the AI's changes", async ({ page
   await expect(page.getByTestId("board")).not.toHaveAttribute("inert");
 });
 
-test("closes an open edit form when the AI changes that card", async ({ page }) => {
-  const board = structuredClone(demoBoard);
-  board.cards["card-1"].title = "Changed by AI";
-  await mockChat(page, (route) =>
-    route.fulfill({ json: { reply: "Renamed it.", board } })
-  );
-
-  await page.getByRole("button", { name: "Edit Align roadmap themes", exact: true }).click();
-  await ask(page, "Rename it");
-  await expect(page.getByText("Renamed it.")).toBeVisible();
-  await expect(page.getByLabel("Card title")).toHaveCount(0);
-  await expect(page.getByTestId("card-card-1").getByText("Changed by AI")).toBeVisible();
-});
-
 test("saves a change before asking the AI", async ({ page }) => {
   const order: string[] = [];
-  await page.route("**/api/board", async (route) => {
+  await page.route("**/content", async (route) => {
     const response = await route.fetch();
     order.push("saved");
     await route.fulfill({ response });

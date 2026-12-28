@@ -1,6 +1,6 @@
 # Architecture
 
-How the app works, what it is built from, and why. Written for people learning from the project. It covers all ten parts of [PLAN.md](PLAN.md), which are complete.
+How the app works, what it is built from, and why. Written for people learning from the project. It covers every part of [PLAN.md](PLAN.md).
 
 ## Contents
 
@@ -21,10 +21,11 @@ How the app works, what it is built from, and why. Written for people learning f
 **New to the project?** Read the overview and the glossary, then run the app. Next, read the flow with these files open, in this order:
 
 1. [main.py](../backend/app/main.py): how the server is put together
-2. [auth.py](../backend/app/auth.py): how login works
-3. [board.py](../backend/app/board.py) and [db.py](../backend/app/db.py): how a board is checked and saved
-4. [App.tsx](../frontend/src/components/App.tsx) and [useBoard.ts](../frontend/src/lib/useBoard.ts): how the website loads and saves it
-5. [chat.py](../backend/app/chat.py): how the AI changes it
+2. [auth.py](../backend/app/auth.py): how accounts and login work
+3. [access.py](../backend/app/access.py): who can do what to a board
+4. [board.py](../backend/app/board.py) and [db.py](../backend/app/db.py): how a board is checked and saved
+5. [App.tsx](../frontend/src/components/App.tsx) and [useBoard.ts](../frontend/src/lib/useBoard.ts): how the website loads and saves it
+6. [chat.py](../backend/app/chat.py): how the AI changes it
 
 ## Overview
 
@@ -38,8 +39,8 @@ Browser  <-->  FastAPI  <-->  SQLite file (Docker volume pm-data)
 
 | Piece | Location | Job |
 | --- | --- | --- |
-| Website | `frontend/` | Next.js, built into static files. Shows the login form, board, and AI chat |
-| API | `backend/app/` | Login, saving boards, and calling the AI |
+| Website | `frontend/` | Next.js, built into static files. Shows the login form, boards, and AI chat |
+| API | `backend/app/` | Accounts, saving and sharing boards, and calling the AI |
 | Scripts | `scripts/` | Start and stop the container |
 | Tutorial video | `remotion/` | Explains how the app works. Separate from the app, and not in its container |
 
@@ -108,16 +109,22 @@ Versions are those installed when the MVP was completed. The exact ones are reco
 The screen is a tree of components, each one a piece of the page:
 
 ```
-App                          Is anyone logged in?
-|-- PageMessage              No answer yet, or an error
-|-- LoginForm                No
-`-- KanbanBoard              Yes: the header, board, and drag and drop
-    |-- KanbanColumn         One of the five columns
-    |   |-- KanbanCard       One card, with Edit and Remove buttons
-    |   |   `-- CardForm     Shown while editing
-    |   `-- NewCardForm      The "Add a card" button
-    |       `-- CardForm     Shown once it is clicked
-    |-- KanbanCardPreview    The card under the pointer during a drag
+App                          Is anyone logged in, and which page is open?
+|-- LoginForm                Nobody: sign in, or create an account
+|-- TopBar                   The links and Log out button on every page
+|-- Dashboard                The user's boards, and the cards assigned to them
+|-- AccountPage              Change your password
+|-- UsersPage                Manage accounts, for admins
+`-- BoardPage                One board, and everything around it
+    |-- FilterBar            Search and filters
+    |-- KanbanBoard          The columns, and drag and drop
+    |   |-- KanbanColumn     One of the five columns
+    |   |   |-- KanbanCard   One card, with its CardBadges
+    |   |   `-- NewCardForm  The "Add a card" button
+    |   `-- KanbanCardPreview  The card under the pointer during a drag
+    |-- CardDialog           Every field of one card, and its Comments
+    |-- MembersDialog        Who the board is shared with
+    |-- ActivityDialog       What has changed
     `-- ChatSidebar          The AI chat
 ```
 
@@ -126,21 +133,25 @@ App                          Is anyone logged in?
 | [app/page.tsx](../frontend/src/app/page.tsx) | The only page. It shows `App` |
 | [app/layout.tsx](../frontend/src/app/layout.tsx) | The page title and fonts |
 | [app/globals.css](../frontend/src/app/globals.css) | The color scheme |
+| [lib/route.ts](../frontend/src/lib/route.ts) | Which page to show, from the part of the address after the `#` |
 | [lib/api.ts](../frontend/src/lib/api.ts) | Every call to the server |
-| [lib/useBoard.ts](../frontend/src/lib/useBoard.ts) | Loads the board, and saves changes in order |
-| [lib/kanban.ts](../frontend/src/lib/kanban.ts) | The board's types, and the logic for moving a card |
+| [lib/useBoard.ts](../frontend/src/lib/useBoard.ts) | Loads the board, saves changes in order, and shows changes made by others |
+| [lib/kanban.ts](../frontend/src/lib/kanban.ts) | The board's types, every kind of change to it, and the filters |
 
 ### Server: `backend/app/`
 
 | File | Job |
 | --- | --- |
 | [main.py](../backend/app/main.py) | Starts the app, connects the routes, and serves the website |
-| [auth.py](../backend/app/auth.py) | Login, logout, and sessions |
-| [board.py](../backend/app/board.py) | The rules for a valid board, and the routes to load and save it |
+| [auth.py](../backend/app/auth.py) | Accounts, passwords, and sessions |
+| [users.py](../backend/app/users.py) | User management, for admins |
+| [access.py](../backend/app/access.py) | Checks a user's role on a board |
+| [boards.py](../backend/app/boards.py) | Listing, creating, and sharing boards, plus comments and activity |
+| [board.py](../backend/app/board.py) | The rules for a valid board, the routes to load and save it, and describing what changed |
 | [chat.py](../backend/app/chat.py) | The AI's instructions, and applying its changes to the board |
 | [ai.py](../backend/app/ai.py) | Sends requests to OpenRouter, and handles its errors |
-| [db.py](../backend/app/db.py) | All the SQL |
-| [demo_board.json](../backend/app/demo_board.json) | The board a new database starts with |
+| [db.py](../backend/app/db.py) | All the SQL, and upgrading old databases |
+| [demo.py](../backend/app/demo.py), [demo_board.json](../backend/app/demo_board.json) | The account and board a new database starts with |
 
 ### Packaging
 
@@ -152,27 +163,43 @@ App                          Is anyone logged in?
 
 ## API
 
-The website and server exchange JSON at these addresses. All but the first three need a login.
+The website and server exchange JSON at these addresses. All but the first four need a login. Those under `/api/boards/{id}` also need a role on that board (see [Roles](#roles-and-approval-rules)).
 
-| Route | Job | Sent | Returned |
-| --- | --- | --- | --- |
-| `GET /api/health` | Check that the server is running | | `{"status": "ok"}` |
-| `POST /api/login` | Log in | Username and password | The username, and a cookie |
-| `POST /api/logout` | Log out | | Nothing |
-| `GET /api/me` | Find out who is logged in | | The username |
-| `GET /api/board` | Load the board | | The board, and its tag |
-| `PUT /api/board` | Save the board | The whole board, and the tag of the one it replaces | The new tag |
-| `POST /api/chat` | Talk to the AI | The message and earlier conversation | A reply, and the new board and tag if it changed |
+| Route | Job |
+| --- | --- |
+| `GET /api/health` | Check that the server is running |
+| `POST /api/register` | Create an account, and log in |
+| `POST /api/login`, `POST /api/logout` | Log in or out |
+| `GET /api/me` | Find out who is logged in |
+| `PUT /api/me/password` | Change your password |
+| `GET /api/users`, `POST /api/users` | List or create users. Admins only |
+| `PATCH /api/users/{username}`, `DELETE ...` | Reset a password, make an admin, or delete a user. Admins only |
+| `GET /api/boards`, `POST /api/boards` | List your boards with their progress, or create one |
+| `GET /api/tasks` | List the unfinished cards assigned to you, on every board |
+| `GET /api/boards/{id}` | The board's name, members, and your role |
+| `PATCH /api/boards/{id}`, `DELETE ...` | Rename or delete it |
+| `GET /api/boards/{id}/content` | Load the columns and cards, and their tag |
+| `PUT /api/boards/{id}/content` | Save the columns and cards, with the tag of those they replace. Returns the new tag |
+| `PUT /api/boards/{id}/members/{username}`, `DELETE ...` | Add a member, change their role, or remove them |
+| `GET /api/boards/{id}/activity` | The latest 50 changes |
+| `GET /api/boards/{id}/cards/{card}/comments`, `POST ...` | List or add comments on a card |
+| `DELETE /api/boards/{id}/comments/{comment}` | Delete a comment |
+| `POST /api/boards/{id}/chat` | Talk to the AI. Returns a reply, and the new content and tag if it changed |
 
 The server also answers with a status code:
 
 | Code | Meaning |
 | --- | --- |
 | 200 | It worked |
+| 201 | It was created |
 | 204 | It worked, and there is nothing to return |
 | 401 | Not logged in, or wrong username or password |
-| 409 | The board was changed somewhere else, such as in another tab |
+| 403 | Your role does not allow this |
+| 404 | It does not exist, or is a board that is not shared with you |
+| 409 | It conflicts with something, such as a username that is taken, or a board that someone else has just changed |
+| 413 | The board is too large |
 | 422 | The data sent is not valid, such as a board with a missing column |
+| 429 | Too many wrong passwords |
 | 502 | The AI failed, or gave a reply that cannot be used |
 
 A board's tag is a short code worked out from its contents, sent in the standard `ETag` and `If-Match` headers. A save without one is not checked.
@@ -185,7 +212,8 @@ With the app running, FastAPI's interactive list of routes is at http://localhos
 {
   "reply": "I added Book venue to Backlog.",
   "operations": [
-    { "type": "create_card", "column_id": "col-backlog", "title": "Book venue", "details": "" }
+    { "type": "create_card", "column_id": "col-backlog", "title": "Book venue", "details": "",
+      "priority": null, "due_date": null, "assignee": null, "labels": [] }
   ]
 }
 ```
@@ -198,60 +226,87 @@ The server makes the change, then sends the website the reply and the new board.
 
 1. The browser loads the static website.
 2. The website calls `GET /api/me`. A 401 means nobody is logged in, so it shows the login form.
-3. Logging in creates a session and sets a cookie.
-4. The website calls `GET /api/board` and shows the board.
+3. Logging in, or creating an account, creates a session and sets a cookie.
+4. The website shows the page named in the address: the dashboard at first, or a board at `#/boards/1`.
 
 **Changing the board**
 
 A card is dragged with the mouse, or on a touch screen by pressing it briefly first. From the keyboard, select it with Tab, then press Space, the arrow keys, and Space again. Escape cancels.
 
-1. The change appears on screen immediately.
-2. The website sends the whole board to `PUT /api/board`, one save at a time.
-3. The backend checks the board and saves it. It refuses if the saved board is no longer the one that was changed, as when another tab has saved since.
-4. If the save fails, the website shows an error, undoes the change, and reloads the saved board. The board is locked during the reload. If the session has expired, it shows the login form.
+1. Each change is a small function, such as "set the priority of this card". It is applied to the board on screen immediately.
+2. The website sends the whole board to `PUT /api/boards/{id}/content`, one save at a time.
+3. The backend checks the user's role and the board, then saves it, and records what changed in the activity log. It refuses if the saved board is no longer the one that was changed, as when someone else has saved since.
+4. If refused, the website loads the newer board, applies the user's changes to that, and saves again. Both people's changes are kept.
+5. If a save fails for any other reason, the website shows an error, undoes the change, and reloads the saved board. The board is locked during the reload. If the session has expired, it shows the login form.
+
+Every 10 seconds, the website also loads the board, to show changes made by others.
+
+**Sharing a board**
+
+1. The owner enters a username and a role, and the backend adds a row to `members`.
+2. The board appears on that person's dashboard. Cards can now be assigned to them.
+3. Removing them unassigns their cards. Their comments and activity stay.
 
 **Chatting with the AI**
 
-1. The website finishes saving any changes, and locks the board until the reply arrives. If a save fails, it stops here and says the message was not sent. Otherwise, it sends the message and earlier conversation to `POST /api/chat`.
-2. The backend sends the AI its instructions, the current board, the conversation, and the message.
+1. The website finishes saving any changes, and locks the board until the reply arrives. If a save fails, it stops here and says the message was not sent. Otherwise, it sends the message and earlier conversation to `POST /api/boards/{id}/chat`.
+2. The backend sends the AI its instructions, today's date, the names of the board's members, the current board, the conversation, and the message.
 3. The AI returns a reply and a list of operations: `create_card`, `edit_card`, or `move_card`. The list is empty if nothing should change.
-4. The backend loads the board again and applies the operations. If any is invalid, it applies none of them and returns an error. It also returns an error if there were operations but the board is still the same.
+4. The backend checks that the user can still edit the board, loads it again, and applies the operations. If any is invalid, it applies none of them and returns an error. It also returns an error if there were operations but the board is still the same.
 5. The backend saves the board, unless another save was made since step 4, then returns the reply and the new board.
 6. The website shows both and unlocks the board. If the call failed, it shows an error and puts the message back in the box, and the backend logs the cause.
 
 ## Data model
 
-Two tables in SQLite. [DATABASE.md](DATABASE.md) has the details.
+Six tables in SQLite. [DATABASE.md](DATABASE.md) has the details.
 
-- **users**: `id`, `username`
-- **boards**: `id`, `user_id`, `data`. One per user; `data` is the whole board as JSON.
+```
+users --< sessions
+  |
+  +--< members >-- boards --< comments
+                     |
+                     +------< activity
+```
 
-A board has `columns` (each with an id, a title, and an ordered list of card ids) and `cards` (each with an id, a title, and details). The backend rejects any board that breaks these rules:
+- **users**: a username, a hashed password, and whether they are an admin.
+- **sessions**: who is logged in, until when.
+- **boards**: a name, and `data`: the columns and cards as JSON.
+- **members**: each user's role on each board. The owner is a member too.
+- **comments** and **activity**: what was said and done on a board.
+
+A board's data has `columns` (each with an id, a title, and an ordered list of card ids) and `cards` (each with an id, a title, details, and optionally a priority, due date, assignee, labels, and checklist). The backend rejects any that breaks these rules:
 
 - It has the same five column ids, in the same order. Titles can change.
 - Every card is in exactly one column, and is stored under its own id.
-- No card or column title is blank. This applies to the AI's changes too.
+- No card title, column title, label, or checklist step is blank. This applies to the AI's changes too.
+- Cards are assigned only to the board's members.
 
-Two things are never stored in the database:
-
-- **Sessions** are in the server's memory, so a restart logs everyone out.
-- **Chat history** is held by the website and sent with each message, so a refresh clears it.
+Chat history is never stored in the database. It is held by the website and sent with each message, so a refresh clears it.
 
 ## Roles and approval rules
 
-**In the app**
+**On a board**
 
-| | Logged out | User | AI |
-| --- | --- | --- | --- |
-| See the board | No | Own board only | The board of the user chatting |
-| Create, edit, move cards | No | Yes | Yes, through operations |
-| Delete cards | No | Yes | No |
-| Rename columns | No | Yes | No |
-| Reorder cards within a column | No | Yes | No |
-| Add or remove columns | No | No | No |
+| | Not a member | Viewer | Editor | Owner | AI |
+| --- | --- | --- | --- | --- | --- |
+| See the board, comments, and activity | No | Yes | Yes | Yes | Cards only |
+| Create, edit, move cards | No | No | Yes | Yes | Yes, except checklists |
+| Delete or reorder cards, rename columns | No | No | Yes | Yes | No |
+| Comment | No | No | Yes | Yes | No |
+| Delete comments | No | No | Their own | Any | No |
+| Chat with the AI | No | No | Yes | Yes | |
+| Rename, share, or delete the board | No | No | No | Yes | No |
+| Add or remove columns | No | No | No | No | No |
 
-- There is one account, `user`, and no admin role.
-- **AI changes are not approved first.** They are saved as soon as the AI replies, and there is no undo. The limits above, and the checks before saving, are the safeguards.
+- The AI works for the user chatting, so it can only reach boards that user can edit.
+- The owner cannot leave a board or pass it on. Anyone else can leave.
+- **AI changes are not approved first.** They are saved as soon as the AI replies, and there is no undo. The limits above, and the checks before saving, are the safeguards. The activity log marks them as the AI's.
+
+**On accounts**
+
+- Anyone who can reach the app can create an account.
+- Admins can list, create, and delete users, reset passwords, and make others admins. Being an admin gives no access to other people's boards.
+- Admins cannot delete or demote themselves, so there is always at least one.
 
 **While building it**
 
@@ -271,25 +326,40 @@ Two things are never stored in the database:
 | Same folder layout in the container as in the repository | One set of paths works in both | None |
 | Newest libraries, except TypeScript 6.0 and ESLint 9 | The Next.js lint tools do not support newer versions of those two yet | Revisit when they do |
 
-**Login**
+**Accounts and login**
 
 | Decision | Why | Trade-off |
 | --- | --- | --- |
-| Hardcoded login, with no passwords in the database | It is all the MVP needs | Real logins need a password column |
-| Sessions in memory, with an HTTP-only cookie | No extra storage, and page scripts cannot read the cookie | Restarting logs users out |
+| Passwords hashed with scrypt, from Python's standard library | Slow to guess, even with a copy of the database, and needs no extra library | Logging in takes a moment |
+| Sessions in the database, hashed, for 7 days, with an HTTP-only cookie | Logins survive a restart, a copy of the database cannot be used to log in, and page scripts cannot read the cookie | Users log in again each week |
+| Changing or resetting a password ends every session | Someone else who was logged in is locked out | Other devices must log in again |
+| Ten wrong passwords in a minute blocks that account's logins | Stops guessing | Someone could keep another user out by guessing wrongly |
+| The demo account is an admin with a known password | The app works straight away, and existing boards stay reachable | Change it before anyone else can reach the app |
 | Login enforced by the API, not the website | Anyone can load the static files, but they contain no board data | None |
+
+**Boards and sharing**
+
+| Decision | Why | Trade-off |
+| --- | --- | --- |
+| Roles checked in one file, by the type a route asks for | A route cannot read a board without a check | None |
+| A board not shared with you gives the same 404 as one that does not exist | Trying ids reveals nothing | None |
+| Deleting a user deletes the boards they own, after a warning | Every board has an owner | People they shared with lose those boards |
+| Five fixed columns on every board | It is a requirement. The dashboard also relies on Done being the last | Boards cannot match every way of working |
+| Pages chosen by the part of the address after the `#` | The website is one static file, and refresh, links, and the back button all work | Addresses are less tidy |
 
 **Saving the board**
 
 | Decision | Why | Trade-off |
 | --- | --- | --- |
-| Board stored as one JSON value | The website and AI both use whole boards | SQL cannot easily search cards |
+| Columns and cards stored as one JSON value | The website and AI both use whole boards | SQL cannot easily search cards |
 | Website saves the whole board each time | One route covers every kind of change | A save must be refused if the board was changed elsewhere, or it would undo that change |
-| Outdated saves refused, not merged | One tab cannot silently undo a change made in another, and it needs no change to the database | With two tabs open, the first change in the outdated one is undone, and must be made again |
-| One save at a time. Logging out and chatting wait for it, and stop if it fails | Saves arrive in order, and the user sees when their last change failed | After a failed save, the user must log out or send the message again |
+| Changes are functions, applied again if the board has changed | People sharing a board do not undo each other's work | If two people change the same field of the same card, the last one wins |
+| Boards checked for changes every 10 seconds, not pushed | One small timer, with no open connections to manage | Changes take a few seconds to appear |
+| The activity log is worked out by comparing boards | It covers every change, by people and the AI, in one place | Reordering within a column is left out, as it would be noise |
+| One save at a time. Leaving the page by its links, logging out, and chatting wait for it, and stop if it fails | Saves arrive in order, and the user sees when their last change failed | The browser's back button does not wait, so a failure then is not shown |
 | A failed save reloads the saved board, which is locked meanwhile | The screen always matches what is stored, and the reload cannot discard a new change | The failed change must be made again |
-| Column names save on Enter or leaving the field | One save per rename, not one per keystroke | None |
-| A card cannot be dragged while it is being edited | The whole card is the drag handle, so selecting text would move it | None |
+| Column and board names save on Enter or leaving the field | One save per rename, not one per keystroke | None |
+| Boards limited to 500,000 characters | Each message sends the whole board to the AI | A very large project needs several boards |
 | On touch screens, a drag starts after a quarter-second press | A swipe still scrolls the page | Dragging is slightly slower to start |
 | The arrow keys move a card by its place on the board, not by screen distance | The nearest item on screen could be in the card's own column, so the card did not move | A card goes before the one it is dropped on, so reaching the end of another column takes two moves |
 | A card dropped on the lower half of another goes after it, and a drop outside the columns does nothing | A card can be dropped at the end of a column, and not moved by accident | None |
@@ -304,7 +374,10 @@ Two things are never stored in the database:
 | A move's column is called `to_column_id`, not `column_id` | With the old name, the AI often gave the column the card was already in: 6 of 27 live tries were wrong. With the new one, 0 of 31 were | Measured on one request and one model, so check again if the model changes |
 | An error if the AI's operations change nothing | The AI can say it moved a card, but name the column it was already in | Asking for something already done can also give the error |
 | All operations, or none | The board never ends up half changed | One bad operation cancels the good ones |
-| Board loaded again after the AI replies | Changes saved meanwhile, such as from another tab, are kept | One extra read |
+| Access checked and board loaded again after the AI replies | Changes saved meanwhile are kept, and someone just removed from the board cannot change it | Two extra reads |
+| `edit_card` has a `clear` list | Null means "no change", so it cannot also mean "remove the due date" | One more thing for the model to get right |
+| The website sends the user's date | The container's clock is in UTC, so "tomorrow" could be wrong | None |
+| Only the last 20 messages are sent | Long chats stay fast | The AI forgets the start of a long chat |
 | Board locked while the AI replies | The website saves whole boards, so an edit made meanwhile could overwrite the AI's changes | A slow reply means a wait, of up to two minutes |
 | Chat history kept in the browser only | No extra storage | A refresh clears it |
 | Failed messages go back in the box, and out of the history | Easy to retry, and the AI never sees half an exchange | None |
@@ -332,7 +405,7 @@ Two things are never stored in the database:
 
 | Decision | Why | Trade-off |
 | --- | --- | --- |
-| Browser tests in a throwaway container, one at a time | They never touch the real board, and they share one user | They need Docker, and are slower |
+| Browser tests in a throwaway container, four at a time, each with its own account | They never touch the real board, or each other's | They need Docker |
 | Tests that call the real AI run only on request | They are slow, need a key, and can fail when the model is busy | They must be run by hand |
 
 ## Settings
@@ -363,9 +436,9 @@ You need Docker and the `.env` file above.
 | Start | `scripts\start.ps1` | `bash scripts/start.sh` |
 | Stop | `scripts\stop.ps1` | `bash scripts/stop.sh` |
 
-Open http://localhost:8000 and log in with `user` and `password`.
+Open http://localhost:8000 and log in with `user` and `password`, or create an account.
 
-Boards survive stopping and starting. To go back to the demo board, stop the app and run `docker volume rm pm-data`. This deletes the saved board for good.
+Boards survive stopping and starting. To start again with only the demo board, stop the app and run `docker volume rm pm-data`. This deletes every account and board for good.
 
 ### Developing without Docker
 
@@ -377,10 +450,10 @@ There are several kinds, as each finds different problems. The results are from 
 
 | Kind | What it checks | Tool | Result |
 | --- | --- | --- | --- |
-| Website unit tests | Components and logic, with a pretend server | Vitest | 77 of 77 passed, covering 93% of lines |
-| Server tests | Routes, rules, and the database, with a pretend AI | pytest | 107 of 107 passed |
-| End-to-end tests | The whole app in a real browser, with pretend AI replies | Playwright | 36 of 36 passed |
-| Live AI tests | The real AI | pytest | 6 of 6 passed |
+| Website unit tests | Components and logic, with a pretend server | Vitest | 144 of 144 passed, covering 93% of lines |
+| Server tests | Routes, rules, and the database, with a pretend AI | pytest | 233 of 233 passed, covering 100% of lines |
+| End-to-end tests | The whole app in a real browser, with pretend AI replies | Playwright | 40 of 40 passed |
+| Live AI tests | The real AI | pytest | 8 of 8 passed. One needed a second try, as the model's host failed |
 
 Besides Docker, the tests need Node.js and uv.
 
@@ -391,14 +464,14 @@ Besides Docker, the tests need Node.js and uv.
 | Website code check | `frontend/` | `npm run lint` |
 | Server code check | `backend/` | `uv run ruff check` |
 | End-to-end tests | `frontend/` | `npm run test:e2e` |
-| Server tests | `backend/` | `uv run pytest` (run `npm run build` in `frontend/` first) |
+| Server tests | `backend/` | `uv run pytest --cov` (run `npm run build` in `frontend/` first) |
 | Live AI tests | `backend/` | `uv run --env-file ../.env pytest -m live` |
 
 GitHub Actions runs both code checks, the type check, and all but the live AI tests on every push ([ci.yml](../.github/workflows/ci.yml)). The live tests stay out so that the API key is never stored on GitHub, and so that pushes do not use up the daily AI allowance.
 
 ## Development history
 
-The project began as a website-only demo board that saved nothing. It became a full app in ten parts, each tested and approved before the next. [PLAN.md](PLAN.md) has the full checklist.
+The project began as a website-only demo board that saved nothing. It became a full app in ten parts, each tested and approved before the next. An eleventh then went beyond the MVP. [PLAN.md](PLAN.md) has the full checklist.
 
 | Part | What it added | Main technology |
 | --- | --- | --- |
@@ -412,6 +485,7 @@ The project began as a website-only demo board that saved nothing. It became a f
 | 8. AI connectivity | A connection to the AI | OpenRouter, httpx2 |
 | 9. AI board updates | An AI that can read and change the board | Structured Outputs |
 | 10. AI chat sidebar | The chat on screen | React |
+| 11. Beyond the MVP | Accounts, many shared boards, fuller cards, comments, and activity | SQLite, React |
 
 ### Problems and lessons
 
@@ -428,12 +502,14 @@ The project began as a website-only demo board that saved nothing. It became a f
 ## Known limits
 
 - **Wrong claims:** the AI can say it did something without listing the right operation. It used to name the wrong column in about one move in five, until a field was renamed (see [Decisions](#decisions)). The user is told if nothing changed at all, but not if the AI lists no operation, or if only some of several changes are wrong.
-- **Dropped connections:** if the connection drops after the AI's changes are saved but before the reply arrives, the website still shows the old board. The next change is then refused, and the board reloads with the AI's changes.
-- **Open edits:** if the AI changes or moves a card while its edit form is open, the form closes and its unsaved text is lost. This stops a save from undoing the AI's change.
+- **Dropped connections:** if the connection drops after the AI's changes are saved but before the reply arrives, the website still shows the old board. They appear within 10 seconds.
+- **Open edits:** if someone else deletes a card while you are editing it, its window closes and your text is lost.
+- **Changed roles:** if your role changes while a board is open, the page shows the old one until it is refreshed. The server uses the new one straight away.
+- **Forgotten passwords:** there is no email, so an admin must reset them.
 - **Instructions in cards:** card text is sent to the AI, so a card could contain instructions that influence it. The operation limits cap the damage.
 - **Privacy:** board content and chat messages go to OpenRouter and the model's host.
-- **Long chats:** the whole conversation is sent with every message, so long ones could get slow.
 - **Screen readers:** while a card is moved, it is announced by its id, such as "card-1", not its title.
+- **Tutorial video:** it shows the single-user version, and its recording script (`remotion/capture`) needs updating for this one.
 - **Mac and Linux:** the scripts have only been tested in Git Bash on Windows.
 
 ## Glossary

@@ -1,53 +1,113 @@
 {
-  "tables": {
-    "users": {
-      "columns": {
-        "id": "INTEGER PRIMARY KEY",
-        "username": "TEXT NOT NULL UNIQUE"
-      }
-    },
-    "boards": {
-      "columns": {
-        "id": "INTEGER PRIMARY KEY",
-        "user_id": "INTEGER NOT NULL UNIQUE REFERENCES users(id)",
-        "data": "TEXT NOT NULL"
-      }
-    }
-  },
-  "board_data": {
-    "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "title": "The JSON stored in boards.data",
-    "type": "object",
-    "required": ["columns", "cards"],
-    "additionalProperties": false,
-    "properties": {
-      "columns": {
-        "type": "array",
-        "minItems": 5,
-        "maxItems": 5,
-        "items": {
-          "type": "object",
-          "required": ["id", "title", "cardIds"],
-          "additionalProperties": false,
-          "properties": {
-            "id": {
-              "enum": ["col-backlog", "col-discovery", "col-progress", "col-review", "col-done"]
-            },
-            "title": { "type": "string" },
-            "cardIds": { "type": "array", "items": { "type": "string" } }
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The JSON stored in boards.data",
+  "type": "object",
+  "required": [
+    "columns",
+    "cards"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "columns": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "cardIds"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "enum": [
+              "col-backlog",
+              "col-discovery",
+              "col-progress",
+              "col-review",
+              "col-done"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "cardIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
-      },
-      "cards": {
+      }
+    },
+    "cards": {
+      "type": "object",
+      "additionalProperties": {
         "type": "object",
-        "additionalProperties": {
-          "type": "object",
-          "required": ["id", "title", "details"],
-          "additionalProperties": false,
-          "properties": {
-            "id": { "type": "string" },
-            "title": { "type": "string" },
-            "details": { "type": "string" }
+        "required": [
+          "id",
+          "title",
+          "details"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "details": {
+            "type": "string"
+          },
+          "priority": {
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              null
+            ]
+          },
+          "dueDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "assignee": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The username of a member of the board"
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "checklist": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "text",
+                "done"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "done": {
+                  "type": "boolean"
+                }
+              }
+            }
           }
         }
       }

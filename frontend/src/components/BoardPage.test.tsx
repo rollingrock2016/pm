@@ -1,19 +1,25 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { KanbanBoard } from "@/components/KanbanBoard";
+import { BoardPage } from "@/components/BoardPage";
 import * as api from "@/lib/api";
-import { testBoard } from "@/test/board";
+import type { BoardData } from "@/lib/kanban";
+import { REFRESH_MS } from "@/lib/useBoard";
+import { makeCard, testBoard, testDetails, testUser } from "@/test/board";
 
 vi.mock("@/lib/api", { spy: true });
 const getBoard = vi.mocked(api.getBoard);
 const saveBoard = vi.mocked(api.saveBoard);
 const sendChat = vi.mocked(api.sendChat);
 
+const getBoardDetails = vi.mocked(api.getBoardDetails);
+
 const onLogout = vi.fn();
-const onSessionExpired = vi.fn();
 
 const startRender = () =>
-  render(<KanbanBoard onLogout={onLogout} onSessionExpired={onSessionExpired} />);
+  render(<BoardPage boardId={1} user={testUser} onLogout={onLogout} />);
+
+const saved = (board: BoardData = testBoard, tag = "tag-1") => ({ board, tag });
+const conflict = () => new api.ApiError("Changed somewhere else.", 409);
 
 const renderBoard = async () => {
   startRender();
@@ -24,26 +30,28 @@ const column = (id = "col-backlog") => within(screen.getByTestId(`column-${id}`)
 const clickButton = (name: string) =>
   userEvent.click(screen.getByRole("button", { name }));
 const titleInput = () => column().getByLabelText("Column title");
-const lastSave = () => saveBoard.mock.lastCall![0];
+const lastSave = () => saveBoard.mock.lastCall![1].board;
 
 // Makes the next save wait until the returned function is called.
 const holdNextSave = () => {
-  const { promise, resolve } = Promise.withResolvers<boolean>();
+  const { promise, resolve } = Promise.withResolvers<string>();
   saveBoard.mockReturnValueOnce(promise);
-  return () => resolve(true);
+  return () => resolve("tag-2");
 };
 
 // Makes the next save wait until the returned function is called, then fail.
 const holdNextFailedSave = () => {
-  const { promise, reject } = Promise.withResolvers<boolean>();
+  const { promise, reject } = Promise.withResolvers<string>();
   saveBoard.mockReturnValueOnce(promise);
   return () => reject(new Error());
 };
 
 beforeEach(() => {
   vi.resetAllMocks();
-  getBoard.mockResolvedValue(testBoard);
-  saveBoard.mockResolvedValue(true);
+  getBoard.mockResolvedValue(saved());
+  getBoardDetails.mockResolvedValue(testDetails);
+  saveBoard.mockResolvedValue("tag-2");
+  vi.mocked(api.getComments).mockResolvedValue([]);
 });
 
 describe("loading", () => {
@@ -64,14 +72,8 @@ describe("loading", () => {
     getBoard.mockRejectedValue(new Error());
     startRender();
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Could not load your board"
+      "Could not load this board"
     );
-  });
-
-  it("reports an expired session", async () => {
-    getBoard.mockResolvedValue(null);
-    startRender();
-    await waitFor(() => expect(onSessionExpired).toHaveBeenCalledOnce());
   });
 });
 
@@ -85,7 +87,9 @@ describe("cards", () => {
 
     expect(column().getByText("New")).toBeInTheDocument();
     const id = lastSave().columns[0].cardIds[2];
-    expect(lastSave().cards[id]).toEqual({ id, title: "New", details: "Notes" });
+    expect(lastSave().cards[id]).toEqual(
+      makeCard(id, "New", { details: "Notes" })
+    );
   });
 
   it("saves a card without details as it is, and says so on screen", async () => {
@@ -98,8 +102,6 @@ describe("cards", () => {
     const id = lastSave().columns[0].cardIds[2];
     expect(lastSave().cards[id].details).toBe("");
 
-    await clickButton("Edit New");
-    expect(screen.getByLabelText("Details")).toHaveValue("");
   });
 
   it("deletes only the chosen card", async () => {
@@ -135,7 +137,7 @@ describe("cards", () => {
       ...testBoard,
       cards: {
         ...testBoard.cards,
-        "card-1": { id: "card-1", title: "Changed", details: "" },
+        "card-1": makeCard("card-1", "Changed", { details: "" }),
       },
     });
   });
@@ -215,7 +217,7 @@ describe("saving", () => {
 
   it("locks the board and ignores changes while reloading after a failed save", async () => {
     await renderBoard();
-    const { promise, resolve } = Promise.withResolvers<typeof testBoard>();
+    const { promise, resolve } = Promise.withResolvers<api.SavedBoard>();
     getBoard.mockReturnValueOnce(promise);
     saveBoard.mockRejectedValueOnce(new Error());
     await clickButton("Delete First");
@@ -224,7 +226,7 @@ describe("saving", () => {
 
     // jsdom does not enforce inert, so this stands in for a drag finishing.
     await clickButton("Delete Second");
-    resolve(testBoard);
+    resolve(saved());
 
     expect(await screen.findByText("First")).toBeInTheDocument();
     expect(screen.getByText("Second")).toBeInTheDocument();
@@ -239,14 +241,7 @@ describe("saving", () => {
     getBoard.mockRejectedValue(new Error());
     await clickButton("Delete First");
 
-    expect(await screen.findByText(/Could not load your board/)).toBeInTheDocument();
-  });
-
-  it("reports an expired session", async () => {
-    saveBoard.mockResolvedValue(false);
-    await renderBoard();
-    await clickButton("Delete First");
-    await waitFor(() => expect(onSessionExpired).toHaveBeenCalledOnce());
+    expect(await screen.findByText(/Could not load this board/)).toBeInTheDocument();
   });
 
   it("finishes saving before logging out", async () => {
@@ -290,43 +285,17 @@ describe("chat", () => {
   it("shows the AI's changes without saving them again", async () => {
     const board = structuredClone(testBoard);
     board.cards["card-1"].title = "Changed by AI";
-    sendChat.mockResolvedValue({ reply: "Done.", board });
+    sendChat.mockResolvedValue({ reply: "Done.", saved: saved(board, "tag-3") });
     await renderBoard();
     await ask("Rename it");
 
     expect(await screen.findByText("Done.")).toBeInTheDocument();
     expect(column().getByText("Changed by AI")).toBeInTheDocument();
     expect(saveBoard).not.toHaveBeenCalled();
-  });
-
-  it("closes an open edit form when the AI changes that card", async () => {
-    const board = structuredClone(testBoard);
-    board.cards["card-1"].title = "Changed by AI";
-    sendChat.mockResolvedValue({ reply: "Done.", board });
-    await renderBoard();
-    await clickButton("Edit First");
-    await ask("Rename it");
-
-    expect(await screen.findByText("Done.")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Card title")).not.toBeInTheDocument();
-    expect(column().getByText("Changed by AI")).toBeInTheDocument();
-    expect(saveBoard).not.toHaveBeenCalled();
-  });
-
-  it("keeps an edit form open when the AI changes another card", async () => {
-    const board = structuredClone(testBoard);
-    board.cards["card-2"].title = "Changed by AI";
-    sendChat.mockResolvedValue({ reply: "Done.", board });
-    await renderBoard();
-    await clickButton("Edit First");
-    await ask("Rename the other one");
-
-    expect(await screen.findByText("Done.")).toBeInTheDocument();
-    expect(screen.getByLabelText("Card title")).toHaveValue("First");
   });
 
   it("leaves the board alone when the AI changes nothing", async () => {
-    sendChat.mockResolvedValue({ reply: "Hi.", board: null });
+    sendChat.mockResolvedValue({ reply: "Hi.", saved: null });
     await renderBoard();
     await ask("Hello");
     expect(await screen.findByText("Hi.")).toBeInTheDocument();
@@ -345,10 +314,10 @@ describe("chat", () => {
     expect(screen.getByTestId("board")).toHaveAttribute("inert");
 
     finishSave();
-    await waitFor(() => expect(sendChat).toHaveBeenCalledWith("Hello", []));
+    await waitFor(() => expect(sendChat).toHaveBeenCalledWith(1, "Hello", []));
     expect(screen.getByTestId("board")).toHaveAttribute("inert");
 
-    resolve({ reply: "Hi.", board: null });
+    resolve({ reply: "Hi.", saved: null });
     await screen.findByText("Hi.");
     expect(screen.getByTestId("board")).not.toHaveAttribute("inert");
   });
@@ -375,11 +344,199 @@ describe("chat", () => {
     expect(await screen.findByText("The AI is busy.")).toBeInTheDocument();
     expect(screen.getByTestId("board")).not.toHaveAttribute("inert");
   });
+});
 
-  it("reports an expired session", async () => {
-    sendChat.mockResolvedValue(null);
+describe("changes made by others", () => {
+  // The board after someone else added a card and renamed the first one.
+  const theirs = structuredClone(testBoard);
+  theirs.cards["card-9"] = makeCard("card-9", "Theirs");
+  theirs.columns[4].cardIds = ["card-9"];
+  theirs.cards["card-1"].title = "Renamed";
+
+  it("makes the user's change again on top of theirs", async () => {
     await renderBoard();
-    await ask("Hello");
-    await waitFor(() => expect(onSessionExpired).toHaveBeenCalledOnce());
+    saveBoard.mockRejectedValueOnce(conflict());
+    getBoard.mockResolvedValue(saved(theirs, "tag-theirs"));
+    await clickButton("Delete Second");
+
+    expect(await screen.findByText("Theirs")).toBeInTheDocument();
+    expect(screen.getByText("Renamed")).toBeInTheDocument();
+    expect(screen.queryByText("Second")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(saveBoard).toHaveBeenCalledTimes(2);
+    expect(saveBoard.mock.lastCall![1].tag).toBe("tag-theirs");
+    expect(Object.keys(lastSave().cards)).toEqual(["card-1", "card-3", "card-9"]);
   });
+
+  it("changes only the fields that the user edited", async () => {
+    await renderBoard();
+    await clickButton("Edit First");
+    await userEvent.selectOptions(screen.getByLabelText("Priority"), "high");
+    saveBoard.mockRejectedValueOnce(conflict());
+    getBoard.mockResolvedValue(saved(theirs, "tag-theirs"));
+    await clickButton("Save");
+
+    await screen.findByText("Renamed");
+    expect(lastSave().cards["card-1"]).toEqual(
+      makeCard("card-1", "Renamed", { details: "First details", priority: "high" })
+    );
+  });
+
+  it("gives up after too many conflicts in a row", async () => {
+    await renderBoard();
+    saveBoard.mockRejectedValue(conflict());
+    await clickButton("Delete First");
+    expect(await screen.findByRole("alert")).toHaveTextContent("could not be saved");
+    expect(saveBoard).toHaveBeenCalledTimes(6);
+    expect(await screen.findByText("First")).toBeInTheDocument();
+  });
+
+  describe("while the page is open", () => {
+    // Not userEvent, which waits for real time to pass.
+    const deleteFirst = () =>
+      fireEvent.click(screen.getByRole("button", { name: "Delete First" }));
+    const wait = () => act(() => vi.advanceTimersByTimeAsync(REFRESH_MS));
+
+    beforeEach(async () => {
+      vi.useFakeTimers();
+      startRender();
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      getBoard.mockResolvedValue(saved(theirs, "tag-theirs"));
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("shows them", async () => {
+      expect(screen.queryByText("Theirs")).not.toBeInTheDocument();
+      await wait();
+      expect(screen.getByText("Theirs")).toBeInTheDocument();
+      expect(saveBoard).not.toHaveBeenCalled();
+    });
+
+    it("waits for a save to finish first", async () => {
+      const finishSave = holdNextSave();
+      deleteFirst();
+      await wait();
+      expect(getBoard).toHaveBeenCalledOnce();
+
+      finishSave();
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      await wait();
+      expect(getBoard).toHaveBeenCalledTimes(2);
+    });
+
+    it("ignores an older board that arrives after a save", async () => {
+      const { promise, resolve } = Promise.withResolvers<api.SavedBoard>();
+      getBoard.mockReturnValueOnce(promise);
+      await wait();
+      deleteFirst();
+      resolve(saved());
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(screen.queryByText("First")).not.toBeInTheDocument();
+    });
+
+    it("carries on after a failure, but not once the board is gone", async () => {
+      getBoard.mockRejectedValueOnce(new TypeError());
+      await wait();
+      expect(screen.getByText("First")).toBeInTheDocument();
+
+      getBoard.mockRejectedValueOnce(new api.ApiError("Gone.", 404));
+      await wait();
+      expect(screen.getByRole("alert")).toHaveTextContent("Could not load this board");
+    });
+  });
+});
+
+describe("filters", () => {
+  it("shows only matching cards, until cleared", async () => {
+    await renderBoard();
+    await userEvent.type(screen.getByLabelText("Search cards"), "first");
+    expect(screen.getAllByTestId(/^card-/)).toHaveLength(1);
+    expect(column().getByText("1 of 2 cards")).toBeInTheDocument();
+    expect(column("col-review").getByText("No matching cards")).toBeInTheDocument();
+
+    await clickButton("Clear filters");
+    expect(screen.getAllByTestId(/^card-/)).toHaveLength(3);
+    expect(saveBoard).not.toHaveBeenCalled();
+  });
+
+  it("keeps hidden cards when saving, and shows a new card", async () => {
+    await renderBoard();
+    await userEvent.type(screen.getByLabelText("Search cards"), "first");
+    await userEvent.click(column().getByRole("button", { name: "Add a card" }));
+    await userEvent.type(screen.getByPlaceholderText("Card title"), "New");
+    await clickButton("Add card");
+
+    expect(column().getByText("New")).toBeInTheDocument();
+    expect(lastSave().columns[0].cardIds).toHaveLength(3);
+    expect(screen.getByLabelText("Search cards")).toHaveValue("");
+  });
+});
+
+describe("the board's name", () => {
+  it("can be changed by its owner", async () => {
+    const rename = vi.mocked(api.renameBoard).mockResolvedValue(new Response());
+    await renderBoard();
+    getBoardDetails.mockResolvedValue({ ...testDetails, name: "Launch 2" });
+    await userEvent.type(screen.getByLabelText("Board name"), " 2{Enter}");
+    expect(rename).toHaveBeenCalledExactlyOnceWith(1, "Launch 2");
+    await waitFor(() =>
+      expect(screen.getByLabelText("Board name")).toHaveValue("Launch 2")
+    );
+  });
+
+  it("goes back when it cannot be saved", async () => {
+    vi.mocked(api.renameBoard).mockRejectedValue(new api.ApiError("Not allowed."));
+    await renderBoard();
+    await userEvent.type(screen.getByLabelText("Board name"), " 2{Enter}");
+    expect(await screen.findByText("Not allowed.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Board name")).toHaveValue("Launch");
+  });
+});
+
+describe("roles", () => {
+  it("lets viewers look, but not change anything", async () => {
+    getBoardDetails.mockResolvedValue({ ...testDetails, role: "viewer" });
+    await renderBoard();
+    expect(screen.getByText(/You can view this board/)).toBeInTheDocument();
+    expect(titleInput()).toHaveAttribute("readonly");
+    expect(screen.getByLabelText("Board name")).toHaveAttribute("readonly");
+    for (const name of [/^Delete/, /^Edit/, "Add a card", "Ask AI"]) {
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+    }
+    expect(screen.getByTestId("card-card-1")).not.toHaveAttribute("tabindex");
+
+    await clickButton("Open First");
+    expect(screen.getByLabelText("Details")).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Add a comment")).not.toBeInTheDocument();
+  });
+
+  it("does not let editors rename the board", async () => {
+    getBoardDetails.mockResolvedValue({ ...testDetails, role: "editor" });
+    await renderBoard();
+    expect(screen.getByLabelText("Board name")).toHaveAttribute("readonly");
+    expect(titleInput()).not.toHaveAttribute("readonly");
+  });
+});
+
+it("lists the board's activity, after saving", async () => {
+  const getActivity = vi.mocked(api.getActivity).mockResolvedValue([
+    { id: 2, username: "user", byAi: true, text: 'deleted "A"', createdAt: "2027-01-01T10:00:00Z" },
+    { id: 1, username: null, byAi: false, text: 'deleted "B"', createdAt: "2027-01-01T09:00:00Z" },
+  ]);
+  const finishSave = holdNextSave();
+  await renderBoard();
+  await clickButton("Delete First");
+  await clickButton("Activity");
+  expect(getActivity).not.toHaveBeenCalled();
+
+  finishSave();
+  const dialog = within(await screen.findByRole("dialog", { name: "Activity" }));
+  const items = await dialog.findAllByRole("listitem");
+  expect(items[0]).toHaveTextContent('user (AI) deleted "A"');
+  expect(items[1]).toHaveTextContent('Deleted user deleted "B"');
+  await userEvent.click(dialog.getByRole("button", { name: "Close" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });

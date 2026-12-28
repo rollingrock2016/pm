@@ -1,4 +1,17 @@
-import type { BoardData } from "@/lib/kanban";
+import type { BoardDetails, User } from "@/lib/api";
+import type { BoardData, Card } from "@/lib/kanban";
+
+export const makeCard = (id: string, title: string, fields: Partial<Card> = {}): Card => ({
+  id,
+  title,
+  details: `${title} details`,
+  priority: null,
+  dueDate: null,
+  assignee: null,
+  labels: [],
+  checklist: [],
+  ...fields,
+});
 
 export const testBoard: BoardData = {
   columns: [
@@ -9,8 +22,20 @@ export const testBoard: BoardData = {
     { id: "col-done", title: "Done", cardIds: [] },
   ],
   cards: {
-    "card-1": { id: "card-1", title: "First", details: "First details" },
-    "card-2": { id: "card-2", title: "Second", details: "Second details" },
-    "card-3": { id: "card-3", title: "Third", details: "Third details" },
+    "card-1": makeCard("card-1", "First"),
+    "card-2": makeCard("card-2", "Second"),
+    "card-3": makeCard("card-3", "Third"),
   },
+};
+
+export const testUser: User = { username: "user", isAdmin: false };
+
+export const testDetails: BoardDetails = {
+  id: 1,
+  name: "Launch",
+  role: "owner",
+  members: [
+    { username: "user", role: "owner" },
+    { username: "other", role: "editor" },
+  ],
 };

@@ -1,21 +1,21 @@
-# The Project Management MVP web app
+# The Project Management web app
 
 ## Business Requirements
 
 This project is building a Project Management App. Key features:
-- A user can sign in
-- When signed in, the user sees a Kanban board representing their project
+- A user can sign up and sign in, and admins can manage users
+- A user can have several Kanban boards, each representing a project, and share them with editors and viewers
+- Cards have a priority, due date, assignee, labels, checklist, and comments, and can be searched and filtered
+- Each board has an activity log
 - The Kanban board has fixed columns that can be renamed
 - The cards on the Kanban board can be moved with drag and drop, and edited
 - There is an AI chat feature in a sidebar; the AI is able to create / edit / move one or more cards
 
 ## Limitations
 
-For the MVP, there will only be a user sign in (hardcoded to 'user' and 'password') but the database will support multiple users for future.
+A new database starts with an admin, 'user', whose password is 'password'.
 
-For the MVP, there will only be 1 Kanban board per signed in user.
-
-For the MVP, this will run locally (in a docker container)
+This runs locally (in a docker container), and only this machine can reach it.
 
 ## Technical Decisions
 
@@ -30,7 +30,7 @@ For the MVP, this will run locally (in a docker container)
 
 ## Status
 
-The MVP is complete: all ten parts of docs/PLAN.md are done. docs/ARCHITECTURE.md explains how it works, and docs/code_review.md lists the open improvements.
+The MVP and the features beyond it are complete: every part of docs/PLAN.md is done. docs/ARCHITECTURE.md explains how it works, and docs/code_review.md lists the open improvements.
 
 ## Color Scheme
 

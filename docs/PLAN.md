@@ -192,3 +192,27 @@ There is no password column, because the MVP login is hardcoded.
 **Success criteria**
 - The user can create, edit, and move cards by chatting, and the board updates without a refresh
 - All tests from every part pass
+
+## Part 11: Beyond the MVP
+
+This lifts the MVP's limits of one user and one board. The five fixed columns stay, as they are a requirement.
+
+- [x] Accounts: sign up, hashed passwords, sessions that expire and survive a restart, changing your password, and a limit on wrong passwords
+- [x] User management for admins: create and delete users, reset passwords, and make admins
+- [x] Several boards per user, on a dashboard with their progress and the cards assigned to the user
+- [x] Sharing boards with editors and viewers
+- [x] Cards with a priority, due date, assignee, labels, checklist, and comments
+- [x] Search and filters
+- [x] An activity log
+- [x] Merge changes made at the same time, and show those made by others
+- [x] The AI can set the new fields, except checklists
+- [x] Upgrade existing databases, keeping the saved board
+
+**Tests**
+- pytest: every route with every role, upgrading an old database, and what happens when users, members, and cards are deleted. Coverage must stay above 90%
+- Vitest: each page and window, merging changes, and refreshing
+- Playwright: accounts, user management, sharing between two browsers, and filling in a card
+- Live: due dates, priorities, and assignees
+
+**Success criteria**
+- Every test passes, and a board saved by the MVP still opens
